@@ -1,0 +1,37 @@
+term,term_translation,lang_code
+http://edamontology.org/topic_0622,Genomics,en
+http://edamontology.org/topic_3308,Transcriptomics,en
+http://edamontology.org/topic_3173,Epigenomics,en
+http://edamontology.org/topic_0121,Proteomics,en
+http://edamontology.org/topic_3172,Metabolomics,en
+http://edamontology.org/topic_3384,Medical imaging,en
+http://id.nlm.nih.gov/mesh/D011795,Surveys and Questionnaires,en
+http://edamontology.org/topic_4021,Multiomics,en
+http://edamontology.org/topic_3174,Metagenomics,en
+http://edamontology.org/topic_3673,Whole genome sequencing,en
+http://edamontology.org/topic_3676,Exome sequencing,en
+http://purl.obolibrary.org/obo/NCIT_C158253,Targeted Genome Sequencing,en
+http://edamontology.org/topic_3170,RNA-Seq,en
+http://id.nlm.nih.gov/mesh/D000092386,Single-Cell Gene Expression Analysis,en
+http://edamontology.org/topic_4028,Single-cell sequencing,en
+http://www.ebi.ac.uk/efo/EFO_0002759,methylation profiling by array,en
+http://edamontology.org/topic_4061,Bisulfite sequencing,en
+http://edamontology.org/topic_3169,ChIP-seq,en
+http://edamontology.org/topic_4053,ATAC-seq,en
+http://edamontology.org/topic_4052,Hi-C,en
+http://id.nlm.nih.gov/mesh/D013058,Mass Spectrometry,en
+http://id.nlm.nih.gov/mesh/D000097922,Liquid Chromatography-Mass Spectrometry,en
+http://purl.obolibrary.org/obo/CHMO_0000701,liquid chromatography-tandem mass spectrometry,en
+http://id.nlm.nih.gov/mesh/D008401,Gas Chromatography-Mass Spectrometry,en
+http://edamontology.org/topic_3518,Microarray experiment,en
+http://edamontology.org/topic_3444,Magnetic resonance imaging,en
+http://edamontology.org/topic__RDos3h5yRfjhLUcOImDOFgB,Positron emission tomography,en
+http://edamontology.org/topic__RxfmHE99gOkUOOML5krfsJ,Computed tomography,en
+http://edamontology.org/topic__RBHw300pzIYcttGsAmIZvk5,Ultrasonography,en
+http://edamontology.org/topic______X_ray_imaging,X-ray imaging,en
+http://edamontology.org/topic__RBkRgSi7js0c70kjiPgYTgR,Single-photon emission computed tomography,en
+http://edamontology.org/topic______Optical_Coherence_Tomography,Optical coherence tomography,en
+http://id.nlm.nih.gov/mesh/D008327,Mammography,en
+http://id.nlm.nih.gov/mesh/D009682,Magnetic Resonance Spectroscopy,en
+http://edamontology.org/topic_4056,Long-read sequencing,en
+http://id.nlm.nih.gov/mesh/D020161,Physical Chromosome Mapping,en
