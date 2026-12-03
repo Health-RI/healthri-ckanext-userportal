@@ -4,8 +4,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # The data service of a distribution (dcat:DataService) in Health-RI v2.1. It is health_access_services with the title
-# and the description in each language, as the model has them (dct:title 1..*, dct:description 1..*). A copy, because a
-# fragment cannot take part of another: a test checks that it differs from health_access_services in these two only.
+# and the description in each language, as the model has them (dct:title 1..*, dct:description 1..*), and the other
+# identifier with its schema agency, as on a dataset. A copy, because a fragment cannot take part of another: a test
+# checks that it differs from health_access_services in these three subfields only.
 
 resource_fields:
   - field_name: access_services
@@ -135,9 +136,16 @@ resource_fields:
 
       - field_name: alternate_identifier
         label: Other identifier
-        preset: multiple_text
-        validators: ignore_missing scheming_multiple_text
-        help_text: A secondary identifier of the data service, distinct from its primary identifier above.
+        repeating_label: Identifier
+        repeating_subfields:
+          - field_name: notation
+            label: Identifier
+            help_text: The identifier (skos:notation).
+
+          - field_name: schema_agency
+            label: Schema agency
+            help_text: The name of the agency that issued the identifier (adms:schemaAgency).
+        help_text: A secondary identifier of the data service (adms:identifier), distinct from its primary identifier above.
 
       - field_name: publisher
         agent: true

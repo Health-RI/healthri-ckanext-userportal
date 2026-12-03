@@ -268,13 +268,15 @@ def test_the_activities_are_a_list_and_have_a_list_of_types(generator):
     assert types["dct_type"]["preset"] == "multiple_text"
 
 
-def test_the_data_service_differs_from_the_original_only_in_its_title_and_description(generator):
-    """hri_access_services is a copy of health_access_services: the title and the description hold a text per language."""
+def test_the_data_service_differs_from_the_original_only_in_three_subfields(generator):
+    """hri_access_services is a copy of health_access_services: a text per language for the title and the description, and an
+    adms:Identifier with a schema agency as the other identifier."""
     original = {f["field_name"]: f for f in resource_fields(generator, ["gdi_current"])["access_services"]["repeating_subfields"]}
     health_ri = {f["field_name"]: f for f in resource_fields(generator, ["health_ri_v2_1"])["access_services"]["repeating_subfields"]}
 
     assert list(original) == list(health_ri)
-    assert {name for name in original if original[name] != health_ri[name]} == {"title", "description"}
+    assert {name for name in original if original[name] != health_ri[name]} == {"title", "description", "alternate_identifier"}
+    assert names(health_ri["alternate_identifier"]["repeating_subfields"]) == ["notation", "schema_agency"]
     assert health_ri["title"]["preset"] == "fluent_text"
     assert health_ri["description"]["preset"] == "fluent_markdown"
     assert {k: v for k, v in original["title"].items() if k not in ("help_text",)} | {"preset": "fluent_text", "display_snippet": "all_languages.html"} == {
