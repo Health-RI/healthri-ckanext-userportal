@@ -34,16 +34,6 @@ dataset_fields:
     validators: ignore_missing scheming_multiple_text
     help_text: A free text statement of the purpose of the processing of data or personal data.
 
-  - field_name: health_category
-    translate: true
-    label: Health category
-    preset: multiple_text
-    validators: ignore_missing scheming_multiple_text
-    help_text: >
-      The health category to which this dataset belongs as described in the Commission Regulation on
-      the European Health Data Space laying down a list of categories of electronic data for
-      secondary use, Art.33.
-
   - field_name: health_theme
     translate: true
     label: Health theme

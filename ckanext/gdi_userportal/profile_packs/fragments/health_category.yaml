@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Stichting Health-RI
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# The health category (healthdcatap:healthCategory) of a dataset. HealthDCAT-AP has it; Health-RI v2.1 does not.
+
+dataset_fields:
+  - field_name: health_category
+    translate: true
+    label: Health category
+    preset: multiple_text
+    validators: ignore_missing scheming_multiple_text
+    help_text: >
+      The health category to which this dataset belongs as described in the Commission Regulation on
+      the European Health Data Space laying down a list of categories of electronic data for
+      secondary use, Art.33.

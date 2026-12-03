@@ -3,10 +3,6 @@
 # SPDX-License-Identifier: Apache-2.0
 
 dataset_fields:
-  - field_name: spatial_resolution_in_meters
-    label: Spatial resolution in meters
-    help_text: Minimum spatial separation resolvable in a dataset, measured in meters.
-
   - field_name: access_rights
     translate: true
     label: Access rights

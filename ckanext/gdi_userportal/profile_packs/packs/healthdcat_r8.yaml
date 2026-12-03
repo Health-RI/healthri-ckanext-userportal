@@ -25,11 +25,13 @@ fragments:
   - dcat_ap_b
   - r8_spatial
   - dcat_ap_b3
+  - dcat_ap_spatial_resolution
   - r8_checksum
   - dcat_ap_b3_distribution
   - r8_distribution_policy
   - dcat_ap_b2
   - health_base_a
+  - health_category
   - health_base_b
   - r8_hdab
   - r8_access_services
@@ -37,6 +39,7 @@ fragments:
   - r8_activity
   - r8_attribution
   - health_base_c2
+  - health_shared_additions
   - r8_additions
 rdf_profiles:
   - euro_health_dcat_ap_r8

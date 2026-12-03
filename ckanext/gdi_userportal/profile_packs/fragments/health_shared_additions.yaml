@@ -1,0 +1,73 @@
+# SPDX-FileCopyrightText: 2026 Stichting Health-RI
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# Fields that HealthDCAT-AP Release 8 and Health-RI v2.1 both add to the dataset: the source and the
+# variables. They are profile-neutral: no pack defines them differently.
+
+dataset_fields:
+  - field_name: source
+    label: Source
+    preset: multiple_text
+    validators: ignore_missing scheming_multiple_text
+    help_text: A related resource from which this dataset is derived (dct:source).
+
+  - field_name: variables
+    label: Variables
+    repeating_label: Variable group
+    help_text: The variables of a structured dataset, as a CSVW table group (healthdcatap:hasVariables).
+    repeating_subfields:
+      - field_name: title_translated
+        label: Title
+        preset: fluent_text
+        display_snippet: all_languages.html
+        help_text: Title of the variable group in each language.
+
+      - field_name: tables
+        label: Tables
+        repeating_label: Table
+        repeating_subfields:
+          - field_name: title_translated
+            label: Title
+            preset: fluent_text
+            display_snippet: all_languages.html
+            help_text: Title of the table in each language.
+
+          - field_name: keyword
+            label: Keywords
+            preset: multiple_text
+            validators: ignore_missing scheming_multiple_text
+
+          - field_name: url
+            label: URL
+            display_snippet: link.html
+            help_text: Location of the table (csvw:url).
+
+          - field_name: columns
+            label: Columns
+            repeating_label: Column
+            repeating_subfields:
+              - field_name: name
+                label: Name
+                help_text: Name of the column (csvw:name).
+
+              - field_name: title_translated
+                label: Title
+                preset: fluent_text
+                display_snippet: all_languages.html
+                help_text: Title of the column in each language.
+
+              - field_name: description_translated
+                label: Description
+                preset: fluent_text
+                display_snippet: all_languages.html
+                help_text: Description of the column in each language.
+
+              - field_name: datatype
+                label: Datatype
+                help_text: Datatype of the column values (csvw:datatype).
+
+              - field_name: property_url
+                label: Property URL
+                display_snippet: link.html
+                help_text: The property the column maps to (csvw:propertyUrl).

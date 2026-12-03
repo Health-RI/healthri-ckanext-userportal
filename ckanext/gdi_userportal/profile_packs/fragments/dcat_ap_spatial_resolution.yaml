@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Stichting Health-RI
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# The spatial resolution (dcat:spatialResolutionInMeters) of a dataset and of a distribution. Health-RI v2.1 has
+# neither, so the pack of that model leaves this fragment out.
+
+dataset_fields:
+  - field_name: spatial_resolution_in_meters
+    label: Spatial resolution in meters
+    help_text: Minimum spatial separation resolvable in a dataset, measured in meters.
+
+resource_fields:
+  - field_name: spatial_resolution_in_meters
+    label: Spatial resolution in meters
+    help_text: Minimum spatial separation resolvable in the distribution, measured in meters.
