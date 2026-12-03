@@ -23,6 +23,7 @@ fragments:
   - r8_creator
   - dcat_ap_a2
   - dcat_ap_b
+  - dcat_ap_provenance
   - r8_spatial
   - dcat_ap_b3
   - dcat_ap_spatial_resolution

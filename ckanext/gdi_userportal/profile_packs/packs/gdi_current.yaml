@@ -15,6 +15,7 @@ fragments:
   - dcat_ap_a2
   - gdi_dataset_status
   - dcat_ap_b
+  - dcat_ap_provenance
   - gdi_spatial
   - dcat_ap_b3
   - dcat_ap_spatial_resolution
