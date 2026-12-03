@@ -1,0 +1,290 @@
+{
+  "profile": "health_ri_v2_1",
+  "source": {
+    "file": "HRI-Datamodel-shapes.ttl",
+    "sha256": "e2c2858c1aac004256193957720712562d491cc63dd96f8f15b654d9ae3b033a"
+  },
+  "layers": {
+    "PUBLIC": {
+      "mandatory": [
+        {
+          "property": "access rights",
+          "cardinality": "1..1",
+          "fields": [
+            "access_rights"
+          ]
+        },
+        {
+          "property": "applicable legislation",
+          "cardinality": "1..*",
+          "fields": [
+            "applicable_legislation"
+          ]
+        },
+        {
+          "property": "contact point",
+          "cardinality": "1..1",
+          "fields": [
+            "contact"
+          ]
+        },
+        {
+          "property": "creator",
+          "cardinality": "1..*",
+          "fields": [
+            "creator"
+          ]
+        },
+        {
+          "property": "description",
+          "cardinality": "1..*",
+          "fields": [
+            "notes_translated",
+            "notes"
+          ]
+        },
+        {
+          "property": "identifier",
+          "cardinality": "1..1",
+          "fields": [
+            "identifier"
+          ]
+        },
+        {
+          "property": "keyword",
+          "cardinality": "1..*",
+          "fields": [
+            "tags_translated",
+            "tags"
+          ]
+        },
+        {
+          "property": "publisher",
+          "cardinality": "1..1",
+          "fields": [
+            "publisher"
+          ]
+        },
+        {
+          "property": "theme",
+          "cardinality": "1..*",
+          "fields": [
+            "theme"
+          ]
+        },
+        {
+          "property": "title",
+          "cardinality": "1..*",
+          "fields": [
+            "title_translated",
+            "title"
+          ]
+        }
+      ]
+    },
+    "RESTRICTED": {
+      "mandatory": [
+        {
+          "property": "access rights",
+          "cardinality": "1..1",
+          "fields": [
+            "access_rights"
+          ]
+        },
+        {
+          "property": "applicable legislation",
+          "cardinality": "1..*",
+          "fields": [
+            "applicable_legislation"
+          ]
+        },
+        {
+          "property": "contact point",
+          "cardinality": "1..1",
+          "fields": [
+            "contact"
+          ]
+        },
+        {
+          "property": "creator",
+          "cardinality": "1..*",
+          "fields": [
+            "creator"
+          ]
+        },
+        {
+          "property": "description",
+          "cardinality": "1..*",
+          "fields": [
+            "notes_translated",
+            "notes"
+          ]
+        },
+        {
+          "property": "identifier",
+          "cardinality": "1..1",
+          "fields": [
+            "identifier"
+          ]
+        },
+        {
+          "property": "keyword",
+          "cardinality": "1..*",
+          "fields": [
+            "tags_translated",
+            "tags"
+          ]
+        },
+        {
+          "property": "publisher",
+          "cardinality": "1..1",
+          "fields": [
+            "publisher"
+          ]
+        },
+        {
+          "property": "theme",
+          "cardinality": "1..*",
+          "fields": [
+            "theme"
+          ]
+        },
+        {
+          "property": "title",
+          "cardinality": "1..*",
+          "fields": [
+            "title_translated",
+            "title"
+          ]
+        }
+      ]
+    },
+    "NON_PUBLIC": {
+      "mandatory": [
+        {
+          "property": "access rights",
+          "cardinality": "1..1",
+          "fields": [
+            "access_rights"
+          ]
+        },
+        {
+          "property": "applicable legislation",
+          "cardinality": "1..*",
+          "fields": [
+            "applicable_legislation"
+          ]
+        },
+        {
+          "property": "contact point",
+          "cardinality": "1..1",
+          "fields": [
+            "contact"
+          ]
+        },
+        {
+          "property": "creator",
+          "cardinality": "1..*",
+          "fields": [
+            "creator"
+          ]
+        },
+        {
+          "property": "description",
+          "cardinality": "1..*",
+          "fields": [
+            "notes_translated",
+            "notes"
+          ]
+        },
+        {
+          "property": "identifier",
+          "cardinality": "1..1",
+          "fields": [
+            "identifier"
+          ]
+        },
+        {
+          "property": "keyword",
+          "cardinality": "1..*",
+          "fields": [
+            "tags_translated",
+            "tags"
+          ]
+        },
+        {
+          "property": "publisher",
+          "cardinality": "1..1",
+          "fields": [
+            "publisher"
+          ]
+        },
+        {
+          "property": "theme",
+          "cardinality": "1..*",
+          "fields": [
+            "theme"
+          ]
+        },
+        {
+          "property": "title",
+          "cardinality": "1..*",
+          "fields": [
+            "title_translated",
+            "title"
+          ]
+        }
+      ]
+    }
+  },
+  "classes": {
+    "distribution": {
+      "source": "SHACL hrishapes:DistributionShape",
+      "mandatory": [
+        {
+          "property": "access URL",
+          "cardinality": "1..1",
+          "fields": [
+            "access_url"
+          ]
+        },
+        {
+          "property": "licence",
+          "cardinality": "1..1",
+          "fields": [
+            "license"
+          ]
+        },
+        {
+          "property": "title",
+          "cardinality": "1..*",
+          "fields": [
+            "name_translated",
+            "name"
+          ]
+        }
+      ]
+    },
+    "series": {
+      "source": "SHACL hrishapes:DatasetSeriesShape",
+      "mandatory": [
+        {
+          "property": "description",
+          "cardinality": "1..*",
+          "fields": [
+            "notes_translated",
+            "notes"
+          ]
+        },
+        {
+          "property": "title",
+          "cardinality": "1..*",
+          "fields": [
+            "title_translated",
+            "title"
+          ]
+        }
+      ]
+    }
+  }
+}

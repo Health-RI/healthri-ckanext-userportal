@@ -428,17 +428,25 @@ def test_related_resource_and_source_keep_the_key_of_the_existing_extras(generat
     assert {"related_resource", "source"} <= set(dataset_fields(generator, ["healthdcat_r8"]))
 
 
+def retired_by(generator, enabled, pack):
+    """What retiring ``pack`` orphans, leaving out what the other packs that are not enabled would orphan."""
+    retired = generator.retired_fields(enabled)
+    return {
+        section: {field: packs for field, packs in fields.items() if pack in packs}
+        for section, fields in retired.items()
+    }
+
+
 def test_retiring_r8_prunes_the_fields_only_r8_defines_and_spares_the_shared_extras(generator):
     """related_resource and source stay: the shared RDF mapping reads and writes them as free extras."""
-    retired = generator.retired_fields(["gdi_current"])
+    retired = retired_by(generator, ["gdi_current"], "healthdcat_r8")
 
     assert set(retired["dataset_fields"]) == R8_ONLY - {"related_resource", "source"}
-    assert {packs[0] for packs in retired["dataset_fields"].values()} == {"healthdcat_r8"}
     assert set(retired["resource_fields"]) == R8_ONLY_RESOURCE
 
 
 def test_retiring_gdi_current_prunes_what_only_it_defines(generator):
-    retired = generator.retired_fields(["healthdcat_r8"])
+    retired = retired_by(generator, ["healthdcat_r8"], "gdi_current")
 
     assert set(retired["dataset_fields"]) == GDI_ONLY - {"license_id"}
     assert set(retired["resource_fields"]) == GDI_ONLY_RESOURCE
@@ -453,8 +461,10 @@ def test_a_ckan_core_column_is_not_reported_as_an_orphaned_field(generator):
 
 
 @pytest.mark.parametrize("profiles", [["gdi_current", "healthdcat_r8"], ["healthdcat_r8", "gdi_current"]])
-def test_with_both_packs_enabled_nothing_is_retired(generator, profiles):
-    assert generator.retired_fields(profiles) == {"dataset_fields": {}, "resource_fields": {}}
+def test_with_both_packs_enabled_they_retire_nothing(generator, profiles):
+    """What only a third pack defines is retired; the fields of these two are all in use."""
+    for pack in profiles:
+        assert retired_by(generator, profiles, pack) == {"dataset_fields": {}, "resource_fields": {}}
 
 
 def test_the_r8_pack_ships_its_conformance_rules(generator):

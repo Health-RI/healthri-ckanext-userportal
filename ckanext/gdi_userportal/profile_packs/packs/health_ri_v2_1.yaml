@@ -1,0 +1,87 @@
+# SPDX-FileCopyrightText: 2026 Stichting Health-RI
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# The Health-RI metadata model, version 2.1.0 (https://github.com/Health-RI/health-ri-metadata/tree/v2.1.0).
+# It holds the properties of that model and nothing else. The model grew out of the original portal model, so most
+# of it is the fragments of gdi_current; what only gdi_current has (the dataset licence, the trusted data holder,
+# the health data access body, the publisher note and type of the dataset, the spatial resolution, the health
+# category, the activity details) is left out. The model's own additions (the domain of the data, the measurement
+# technique, the health condition of interest, the anatomical location covered, the alternative title and the
+# provenance statements) are in hri_additions; the source and the variables are shared with R8.
+#
+# The fields this pack defines differently from gdi_current and from healthdcat_r8 are listed under redefines. With
+# several packs enabled the pack listed first decides; list health_ri_v2_1 first to get the Health-RI versions.
+#
+# source is kept when this pack is retired: the shared RDF mapping reads and writes it as a free extra in every profile.
+#
+# conformance holds the properties the model makes mandatory, generated from its SHACL shapes by
+# conformance_build_health_ri.py. The model has no access layers, so every layer has the same properties.
+name: health_ri_v2_1
+fragments:
+  - core
+  - dcat_ap_a
+  - dcat_ap_publisher
+  - dcat_ap_creator
+  - dcat_ap_a2
+  - gdi_dataset_status
+  - dcat_ap_b
+  - gdi_spatial
+  - dcat_ap_b3
+  - gdi_resource_checksum
+  - dcat_ap_b3_distribution
+  - gdi_resource_retention
+  - dcat_ap_b2
+  - health_base_a
+  - health_shared_additions
+  - r8_qualified_relation
+  - r8_activity
+  - gdi_attribution
+  - health_base_c2
+  - health_base_b
+  - health_access_services
+  - hri_additions
+rdf_profiles:
+  - health_ri_v2_1
+redefines:
+  - dataset_fields.alternative_title
+  - dataset_fields.provenance
+  - dataset_fields.url
+  - dataset_fields.dcat_type
+  - dataset_fields.qualified_relation
+  - dataset_fields.was_generated_by
+  - dataset_fields.retention_period
+  - resource_fields.rights
+  - resource_fields.retention_period
+overrides:
+  # The landing page and the type of a dataset are 0..* in the model. The Solr fields of both hold one value each
+  # (see "Solr schema" in profile_packs/README.md), as in healthdcat_r8.
+  dataset_fields.url:
+    preset: multiple_text
+    validators: ignore_missing scheming_multiple_text
+    display_snippet: link_list.html
+    help_text: A web page that provides access to the dataset, its distributions and/or additional information, at the original data provider (dcat:landingPage). One or more.
+    solr: {multiple: false}
+  dataset_fields.dcat_type:
+    preset: multiple_text
+    validators: ignore_missing scheming_multiple_text
+    help_text: The type of the dataset (dct:type). One or more.
+    solr: {multiple: false, all_values: vocab_dcat_type, text: false}
+  # At most one retention period, on the dataset and on a distribution.
+  dataset_fields.retention_period:
+    repeating_once: true
+    repeating_label: Retention period
+  resource_fields.retention_period:
+    repeating_once: true
+    repeating_label: Retention period
+  # The rights of a distribution (dct:rights, 0..1) are the IRI of a rights statement, not a text per language.
+  resource_fields.rights:
+    preset: null
+    validators: ignore_missing unicode_safe
+    display_snippet: link.html
+    help_text: The IRI of the statement that specifies the rights associated with the distribution (dct:rights).
+field_order: alphabetical  # by label, the title and the description first
+conformance: conformance/health_ri_v2_1.json
+series_schema: ckanext.gdi_userportal:scheming/schemas/dataset_series_multilingual.yaml
+keep_extras:
+  - source

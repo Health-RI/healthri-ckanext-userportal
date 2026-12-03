@@ -1,0 +1,71 @@
+# SPDX-FileCopyrightText: 2026 Stichting Health-RI
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# Which CKAN fields carry each property that the SHACL shapes of the Health-RI metadata model v2.1.0
+# (Formalisation(shacl)/Core/ValidationShape/HRI-Datamodel-shapes.ttl) require: the properties with a minimum
+# cardinality of 1. The keys are the paths of the shapes, as prefixed names. conformance_build_health_ri.py fails when
+# a required property has no entry here, or an entry is not required by the shapes, so the file cannot drift from them.
+#
+# A property counts as filled when any of its fields holds a value. Core CKAN fields (title, notes, tags) are listed
+# next to the scheming field that replaces them, because a dataset may carry only the core one.
+#
+# The model has no access layers: the properties of a dataset are the same whether it is public, restricted or not
+# public. dcat:distribution is not required by the model (0..*).
+dataset:
+  source: "SHACL hrishapes:DatasetShape"
+  properties:
+    dcat:contactPoint:
+      label: contact point
+      fields: [contact]
+    dcat:keyword:
+      label: keyword
+      fields: [tags_translated, tags]
+    dcat:theme:
+      label: theme
+      fields: [theme]
+    dcatap:applicableLegislation:
+      label: applicable legislation
+      fields: [applicable_legislation]
+    dct:accessRights:
+      label: access rights
+      fields: [access_rights]
+    dct:creator:
+      label: creator
+      fields: [creator]
+    dct:description:
+      label: description
+      fields: [notes_translated, notes]
+    dct:identifier:
+      label: identifier
+      fields: [identifier]
+    dct:publisher:
+      label: publisher
+      fields: [publisher]
+    dct:title:
+      label: title
+      fields: [title_translated, title]
+
+# The distribution and the dataset series, as in the R8 pack. A sample (adms:sample) and an analytics distribution
+# (healthdcatap:analytics) are dcat:Distribution too, and the profile stores them as resources.
+distribution:
+  source: "SHACL hrishapes:DistributionShape"
+  properties:
+    dcat:accessURL:
+      label: access URL
+      fields: [access_url]
+    dct:license:
+      label: licence
+      fields: [license]
+    dct:title:
+      label: title
+      fields: [name_translated, name]
+series:
+  source: "SHACL hrishapes:DatasetSeriesShape"
+  properties:
+    dct:description:
+      label: description
+      fields: [notes_translated, notes]
+    dct:title:
+      label: title
+      fields: [title_translated, title]
