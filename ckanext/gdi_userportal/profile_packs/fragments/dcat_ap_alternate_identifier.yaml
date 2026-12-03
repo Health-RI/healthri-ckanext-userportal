@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Stichting Health-RI
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# The other identifier of a dataset as plain text. Health-RI v2.1 has an adms:Identifier with a notation and a
+# schema agency instead (hri_additions).
+
+dataset_fields:
+  - field_name: alternate_identifier
+    solr: {text: false}
+    label: Other identifier
+    preset: multiple_text
+    validators: ignore_missing scheming_multiple_text
+    help_text: This property refers to a secondary identifier of the dataset, such as MAST/ADS, DataCite, DOI, etc.
+    filter_help_text:
+      en: Use this filter to search datasets by other identifiers.
+      nl: Gebruik deze filter om datasets op andere identificatoren te zoeken.
+    facet_key: alternate_identifier

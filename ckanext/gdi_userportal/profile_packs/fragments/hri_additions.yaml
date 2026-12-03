@@ -3,8 +3,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # What Health-RI metadata model v2.1.0 adds to the dataset (https://github.com/Health-RI/health-ri-metadata/tree/v2.1.0),
-# and the two properties it defines differently from HealthDCAT-AP Release 8: the alternative title and the
-# provenance. The labels are the property labels of the model.
+# and the three properties it defines differently from gdi_current and HealthDCAT-AP Release 8: the alternative
+# title, the provenance and the other identifier. The labels are the property labels of the model.
 #
 # The domain of the data and the measurement technique have a value list (Formalisation(shacl)/Core/ValueLists in the
 # model repository, CC BY 4.0). The list is what the edit form suggests; the SHACL shapes do not restrict the values to
@@ -27,6 +27,20 @@ dataset_fields:
         display_snippet: all_languages.html
         help_text: The statement in each language.
     help_text: Statements about the lineage of the dataset (dct:provenance, a dct:ProvenanceStatement with an rdfs:label).
+
+  - field_name: alternate_identifier
+    solr: {flatten: [notation], text: false}
+    label: Other identifier
+    repeating_label: Identifier
+    repeating_subfields:
+      - field_name: notation
+        label: Identifier
+        help_text: The identifier (skos:notation), such as a DOI, a DataCite or a MAST/ADS identifier.
+
+      - field_name: schema_agency
+        label: Schema agency
+        help_text: The name of the agency that issued the identifier (adms:schemaAgency).
+    help_text: A secondary identifier of the dataset (adms:identifier), with the agency that issued it.
 
   - field_name: has_topic
     translate: true

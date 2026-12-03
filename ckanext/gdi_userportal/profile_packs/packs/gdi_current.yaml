@@ -18,6 +18,7 @@ fragments:
   - dcat_ap_provenance
   - gdi_spatial
   - dcat_ap_b3
+  - dcat_ap_alternate_identifier
   - dcat_ap_spatial_resolution
   - gdi_resource_checksum
   - dcat_ap_b3_distribution

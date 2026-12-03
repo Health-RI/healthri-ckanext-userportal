@@ -26,6 +26,7 @@ fragments:
   - dcat_ap_provenance
   - r8_spatial
   - dcat_ap_b3
+  - dcat_ap_alternate_identifier
   - dcat_ap_spatial_resolution
   - r8_checksum
   - dcat_ap_b3_distribution

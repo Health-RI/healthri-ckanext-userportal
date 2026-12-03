@@ -1,0 +1,171 @@
+# SPDX-FileCopyrightText: 2024 PNED G.I.E.
+# SPDX-FileCopyrightText: 2026 Stichting Health-RI
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# The data service of a distribution (dcat:DataService) in Health-RI v2.1. It is health_access_services with the title
+# and the description in each language, as the model has them (dct:title 1..*, dct:description 1..*). A copy, because a
+# fragment cannot take part of another: a test checks that it differs from health_access_services in these two only.
+
+resource_fields:
+  - field_name: access_services
+    label: Access services
+    repeating_label: Access service
+    repeating_subfields:
+      - field_name: title
+        label: Title
+        preset: fluent_text
+        display_snippet: all_languages.html
+        help_text: A name given to the data service (dct:title), in each language. One or more.
+
+      - field_name: description
+        label: Description
+        preset: fluent_markdown
+        display_snippet: all_languages.html
+        help_text: A free-text account of the data service (dct:description), in each language. One or more.
+
+      - field_name: access_rights
+        translate: true
+        label: Access rights
+        validators: ignore_missing unicode_safe
+        help_text: Information regarding access or restrictions based on privacy, security, or other policies.
+
+      - field_name: applicable_legislation
+        translate: true
+        label: Applicable legislation
+        preset: multiple_text
+        validators: ignore_missing scheming_multiple_text
+        help_text: The legislation that mandates the creation or management of the data service.
+
+      - field_name: conforms_to
+        translate: true
+        label: Conforms to
+        preset: multiple_text
+        validators: ignore_missing scheming_multiple_text
+
+      - field_name: contact
+        label: Contact point
+        repeating_label: Contact point
+        repeating_once: true
+        repeating_subfields:
+          - field_name: uri
+            label: URI
+
+          - field_name: name
+            label: Name
+
+          - field_name: name_translated
+            label: Name (translations)
+            help_text: Name of the contact point in each language.
+
+          - field_name: email
+            label: Email
+            display_snippet: email.html
+
+          - field_name: identifier
+            label: Identifier
+            help_text: Unique identifier for the contact point, such as a ROR ID.
+
+          - field_name: url
+            label: URL
+            preset: multiple_text
+            validators: ignore_missing scheming_multiple_text
+            display_snippet: link.html
+        help_text: Contact information for enquiries about the data service.
+
+      - field_name: creator
+        agent: true
+        label: Creator
+        repeating_label: Creator
+        repeating_subfields: !snippet agent_subfields
+
+      - field_name: endpoint_description
+        label: Endpoint description
+
+      - field_name: endpoint_url
+        label: Endpoint URL
+        preset: multiple_text
+
+      - field_name: format
+        translate: true
+        label: Format
+        preset: multiple_text
+        validators: ignore_missing scheming_multiple_text
+
+      - field_name: hvd_category
+        translate: true
+        label: HVD Category
+        help_text: A data category defined in the High Value Dataset Implementing Regulation.
+        preset: multiple_text
+        validators: ignore_missing scheming_multiple_text
+
+      - field_name: identifier
+        label: Identifier
+
+      - field_name: keyword
+        label: Keywords
+        preset: tag_string_autocomplete
+        form_placeholder: eg. economy, mental health, government
+        help_text: Keywords or tags describing the data service. Use commas to separate multiple values.
+
+      - field_name: keyword_translated
+        label: Keywords (translations)
+        help_text: Keywords describing the data service in each language.
+
+      - field_name: landing_page
+        label: Landing page
+        preset: multiple_text
+        validators: ignore_missing scheming_multiple_text
+
+      - field_name: language
+        translate: true
+        label: Language
+        preset: multiple_text
+        validators: ignore_missing scheming_multiple_text
+
+      - field_name: license
+        translate: true
+        label: License
+        help_text: License in which the data service is made available.
+
+      - field_name: modified
+        label: Modification date
+        preset: datetime_flex
+        help_text: Most recent date on which the data service was changed, updated or modified.
+
+      - field_name: alternate_identifier
+        label: Other identifier
+        preset: multiple_text
+        validators: ignore_missing scheming_multiple_text
+        help_text: A secondary identifier of the data service, distinct from its primary identifier above.
+
+      - field_name: publisher
+        agent: true
+        label: Publisher
+        repeating_label: Publisher
+        repeating_once: true
+        repeating_subfields: !snippet agent_subfields
+        help_text: Entity responsible for making the data service available.
+
+      - field_name: rights
+        label: Rights
+        form_snippet: markdown.html
+        help_text: Rights statement for the data service.
+
+      - field_name: serves_dataset
+        label: Serves dataset
+        preset: multiple_text
+        validators: ignore_missing scheming_multiple_text
+
+      - field_name: theme
+        translate: true
+        label: Theme
+        preset: multiple_text
+        validators: ignore_missing scheming_multiple_text
+        help_text: A theme of the access service. An access service may be associated with multiple themes.
+
+      - field_name: uri
+        label: URI
+
+    help_text: A data service that gives access to the resource.
+

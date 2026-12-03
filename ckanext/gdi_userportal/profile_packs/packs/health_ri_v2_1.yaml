@@ -35,23 +35,25 @@ fragments:
   - health_base_a
   - health_shared_additions
   - r8_qualified_relation
-  - r8_activity
+  - hri_activity
   - gdi_attribution
   - health_base_c2
   - health_base_b
-  - health_access_services
+  - hri_access_services
   - hri_additions
 rdf_profiles:
   - health_ri_v2_1
 redefines:
   - dataset_fields.alternative_title
   - dataset_fields.provenance
+  - dataset_fields.alternate_identifier
   - dataset_fields.url
   - dataset_fields.dcat_type
   - dataset_fields.qualified_relation
   - dataset_fields.was_generated_by
   - dataset_fields.retention_period
   - resource_fields.rights
+  - resource_fields.access_services
   - resource_fields.retention_period
 overrides:
   # The landing page and the type of a dataset are 0..* in the model. The Solr fields of both hold one value each

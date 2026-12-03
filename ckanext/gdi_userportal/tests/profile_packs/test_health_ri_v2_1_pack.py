@@ -252,6 +252,36 @@ def test_an_agent_has_the_properties_of_the_model(generator):
     } <= set(names(agent["repeating_subfields"]))
 
 
+def test_the_other_identifier_is_a_notation_with_a_schema_agency(generator):
+    field = dataset_fields(generator, ["health_ri_v2_1"])["alternate_identifier"]
+
+    assert names(field["repeating_subfields"]) == ["notation", "schema_agency"]
+    assert field["solr"] == {"flatten": ["notation"], "text": False}
+
+
+def test_the_activities_are_a_list_and_have_a_list_of_types(generator):
+    field = dataset_fields(generator, ["health_ri_v2_1"])["was_generated_by"]
+
+    assert "repeating_once" not in field
+    types = {f["field_name"]: f for f in field["repeating_subfields"]}
+    assert set(types) == {"uri", "dct_type"}
+    assert types["dct_type"]["preset"] == "multiple_text"
+
+
+def test_the_data_service_differs_from_the_original_only_in_its_title_and_description(generator):
+    """hri_access_services is a copy of health_access_services: the title and the description hold a text per language."""
+    original = {f["field_name"]: f for f in resource_fields(generator, ["gdi_current"])["access_services"]["repeating_subfields"]}
+    health_ri = {f["field_name"]: f for f in resource_fields(generator, ["health_ri_v2_1"])["access_services"]["repeating_subfields"]}
+
+    assert list(original) == list(health_ri)
+    assert {name for name in original if original[name] != health_ri[name]} == {"title", "description"}
+    assert health_ri["title"]["preset"] == "fluent_text"
+    assert health_ri["description"]["preset"] == "fluent_markdown"
+    assert {k: v for k, v in original["title"].items() if k not in ("help_text",)} | {"preset": "fluent_text", "display_snippet": "all_languages.html"} == {
+        k: v for k, v in health_ri["title"].items() if k != "help_text"
+    }
+
+
 def test_the_series_schema_is_the_one_of_the_original_model(generator):
     assert generator.build_schema(["health_ri_v2_1"]).series_schema.endswith("dataset_series_multilingual.yaml")
 
