@@ -20,6 +20,7 @@ enabled, and an undeclared conflict stop the container from starting.
 |---|---|---|
 | `gdi_current` | The portal's original model | `fairdatapoint_dcat_ap euro_dcat_ap_nl` |
 | `healthdcat_r8` | HealthDCAT-AP Release 8 | `euro_health_dcat_ap_r8` |
+| `health_ri_v2_1` | Health-RI metadata model 2.1.0 | `health_ri_v2_1` |
 
 `healthdcat_r8` shares the neutral fields of `gdi_current` and adds `alternative_title`, `related_resource`, `source`,
 `has_structured_data`, `variables`, `custodian` and `hdab_coordinator`. `dataset_status` and `trusted_data_holder` stay
@@ -115,6 +116,49 @@ the mode. See "Solr schema".
 The R8 variants of the agent snippets and of `access_services` are copies. The tests in `test_healthdcat_r8_pack.py`
 check that each equals the `gdi_current` one plus what R8 adds and minus what it leaves out.
 
+## What the Health-RI model 2.1.0 changes
+
+`health_ri_v2_1` is the [Health-RI metadata model 2.1.0](https://github.com/Health-RI/health-ri-metadata/tree/v2.1.0).
+It has its own RDF profile (`health_ri_v2_1` in ckanext-dcat, built on the HealthDCAT-AP profile and the shared health
+mixin, not on the R8 profile) and its own pack, and it holds the properties of the model and nothing else. What only
+`gdi_current` has is left out: the licence of the dataset, the trusted data holder, the health data access body, the
+publisher note and type of the dataset, the spatial resolution and the health category.
+
+**What the model adds** (fragment `hri_additions`):
+
+- `has_topic` (`edam:has_topic`, the domain of the data) and `measurement_technique` (`schema:measurementTechnique`):
+  lists of IRIs. The nine EDAM topics and the 27 techniques of the model's value lists are offered as suggestions in the
+  form (`form_snippet: multiple_text_suggestions.html`, a `<datalist>` of the field's `choices`). **The lists are
+  open**: any IRI is accepted and stored, also from a harvest, as the model's own SHACL shapes accept any IRI. Migration
+  `009_health_ri_value_list_translations` seeds the English labels of the 36 terms (the model gives no Dutch).
+- `health_condition_of_interest` and `anatomical_location_covered`: lists of IRIs, translated by the term translations.
+- `alternative_title`: a text per language (`fluent_text`).
+- `provenance`: a list of statements, each a `dct:ProvenanceStatement` with a label per language.
+- `alternate_identifier`: an `adms:Identifier` with a notation and a schema agency, on the dataset and on a data service.
+- `was_generated_by`: 0..* activities, each with a list of types (`hri_activity`).
+- `source` and `variables` are shared with R8 (`health_shared_additions`).
+
+**Fields the pack defines differently** (`redefines` in the manifest): `alternative_title`, `provenance`,
+`alternate_identifier`, `url` and `dcat_type` (lists), `qualified_relation`, `was_generated_by`, `retention_period`
+(at most one), the `rights` of a distribution (the IRI of a statement) and `access_services` (a title and a description
+per language and the identifier above). With several packs enabled the pack listed first decides, as for R8.
+
+**The RDF wire format** is the model's, which differs from the HealthDCAT-AP profile in places: the note and the type of
+an agent are `healthdcatap:publishernote` and `healthdcatap:publishertype` (lower case), an agent is a `foaf:Agent` with
+`foaf:mbox` and `foaf:homepage`, `hasVariables` points to an IRI, identifiers are literals, `adms:sample` is an IRI, the
+dates are `xsd:dateTime` with a time zone (a date without a time is midnight UTC), and the quality annotations are
+written as `dqv:QualityCertificate`. The tests in `ckanext-dcat` (`tests/profiles/health_ri_v2_1`) cover these.
+
+**Conformance** is generated from the model's SHACL shapes, not written by hand (see "Conformance"). The model has no
+access layers, so the same properties are mandatory in each layer.
+
+**Verified** by parsing the model's `tests/testdata/knownGood.ttl` (two datasets and two dataset series), harvesting it
+with a `dcat_rdf` source (all fields stored, `in_series` linked through the series mapping), and exporting the stored
+datasets and series again with `?profiles=health_ri_v2_1`: the export validates against `HRI-Datamodel-shapes.ttl` with
+pyshacl. Two limits: a `dcat:DataService` that no distribution refers to is not imported (the parser reaches a service
+through `dcat:accessService`), and `alternate_identifier` is no longer a facet key of the dataset, because it is an
+entity.
+
 ## Layout
 
 ```
@@ -126,6 +170,7 @@ profile_packs/
   conformance/             mandatory properties per pack (see "Conformance")
   conformance.py           conformance of records, computed on demand
   conformance_build.py     generates conformance/healthdcat_r8.json
+  conformance_build_health_ri.py  generates conformance/health_ri_v2_1.json
   prune.py                 the extras of retired profiles (see "Pruning")
   schema_fields.py         reads the dataset schema for the indexing and the API
   solr_schema.py           derives and syncs the Solr fields
@@ -277,6 +322,19 @@ The build fails when a mandatory property has no fields in the mapping, a mapped
 layer, or a rule contradicts itself. `--check` exits 1 when the committed file is out of date. The host test
 `test_the_committed_file_is_what_the_real_rules_produce` does the same when `HEALTHDCAT_RULES_JSON` points at the rules
 file. The generated file records the SHA-256 of the rules it came from.
+
+The file of `health_ri_v2_1` is generated the same way, from the model's SHACL shapes (the properties with a minimum
+cardinality of 1 on the dataset, the distribution and the dataset series), with its own builder:
+
+```
+conformance/health_ri_v2_1_fields.yaml   SHACL path -> the CKAN fields that carry it (hand-written)
+conformance/health_ri_v2_1.json          generated, with the SHA-256 of the shapes it came from
+python3 -m ckanext.gdi_userportal.profile_packs.conformance_build_health_ri --shapes path/to/HRI-Datamodel-shapes.ttl [--check]
+```
+
+The build needs rdflib and fails when a required property has no fields in the mapping or a mapped property is not
+required. `--check` exits 1 when the committed file is out of date. The host test
+`test_the_committed_file_is_what_the_shapes_produce` does the same when `HEALTH_RI_SHAPES_TTL` points at the shapes.
 
 ## Pruning
 
