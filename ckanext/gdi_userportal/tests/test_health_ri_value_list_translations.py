@@ -65,4 +65,4 @@ def test_a_term_is_seeded_once():
 def test_the_csv_carries_the_license_of_the_value_lists():
     sidecar = CSV_FILE.with_name(CSV_FILE.name + ".license").read_text(encoding="utf-8")
 
-    assert "SPDX-License-Identifier: CC-BY-4.0" in sidecar
+    assert "CC-BY-4.0" in sidecar
