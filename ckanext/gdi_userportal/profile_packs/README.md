@@ -8,7 +8,7 @@ SPDX-License-Identifier: Apache-2.0
 
 One CKAN deployment can load several metadata profiles ("packs"). They are chosen at container start with
 `GDI_METADATA_PROFILES`, `GDI_METADATA_MAIN_PROFILE` and `GDI_METADATA_FORM_LANGUAGES`; the variables and examples are
-in `docs/metadata-profiles.md` of `gdi-userportal-ckan-docker`.
+in `docs/metadata-profiles.md` of `healthri-ckan-docker`.
 
 ckanext-scheming cannot compose schemas at runtime, so the generator merges the schema fragments of the enabled packs
 into one scheming `dataset` schema before CKAN starts. An unknown pack, a duplicate name, a main profile that is not
@@ -105,7 +105,7 @@ in its `overrides`). The title, description and endpoint description of a data s
 per language in the R8 pack (`fluent_text`; the subfield values are language maps).
 
 Consumers that read one value of each (the Discovery Service) have to handle lists before an R8-first deployment
-serves them; see "Known limits" in `docs/metadata-profiles.md` of `gdi-userportal-ckan-docker`.
+serves them; see "Known limits" in `docs/metadata-profiles.md` of `healthri-ckan-docker`.
 
 The identifier stays single-valued. The RDF profile of `healthdcat_r8` (in ckanext-dcat) keeps the first value and logs
 a warning when it drops others. The Solr field of `url` holds one value (`multiple: false` in the `solr` key, because CKAN
@@ -177,7 +177,7 @@ names per language replace the single name). A field with `repeating_once` is sh
 and nested lists (variables, tables, columns) are indented.
 
 **Hiding.** Datasets that follow a metadata profile that is not enabled are hidden (`profile_visibility.py`);
-see "Datasets of a profile that is not enabled" in `docs/metadata-profiles.md` of `gdi-userportal-ckan-docker`.
+see "Datasets of a profile that is not enabled" in `docs/metadata-profiles.md` of `healthri-ckan-docker`.
 The profile of a dataset is the one the harvester recorded on it at import, the extra `metadata_profile`
 (ckanext-dcat writes it for every dataset and series it harvests, from the `metadata_profile` of the source, else the
 main profile). A dataset without that extra, because it was harvested before it existed, follows the profile its

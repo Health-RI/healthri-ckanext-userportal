@@ -4,12 +4,10 @@ SPDX-FileCopyrightText: 2024 PNED G.I.E.
 SPDX-License-Identifier: CC-BY-4.0
 -->
 
-[![REUSE status](https://api.reuse.software/badge/github.com/GenomicDataInfrastructure/gdi-userportal-ckanext-gdi-userportal)](https://api.reuse.software/info/github.com/GenomicDataInfrastructure/gdi-userportal-ckanext-gdi-userportal)
-![main workflow](https://github.com/GenomicDataInfrastructure/gdi-userportal-ckanext-gdi-userportal/actions/workflows/main.yml/badge.svg)
-![release workflow](https://github.com/GenomicDataInfrastructure/gdi-userportal-ckanext-gdi-userportal/actions/workflows/release.yml/badge.svg)
-![test workflow](https://github.com/GenomicDataInfrastructure/gdi-userportal-ckanext-gdi-userportal/actions/workflows/test.yml/badge.svg)
-[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=GenomicDataInfrastructure_gdi-userportal-ckanext-gdi-userportal&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=GenomicDataInfrastructure_gdi-userportal-ckanext-gdi-userportal)
-[![GitHub contributors](https://img.shields.io/github/contributors/GenomicDataInfrastructure/gdi-userportal-ckanext-gdi-userportal)](https://github.com/GenomicDataInfrastructure/gdi-userportal-ckanext-gdi-userportal/graphs/contributors)
+![release workflow](https://github.com/Health-RI/healthri-ckanext-userportal/actions/workflows/release.yml/badge.svg)
+![test workflow](https://github.com/Health-RI/healthri-ckanext-userportal/actions/workflows/test.yml/badge.svg)
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=Health-RI_healthri-ckanext-userportal&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=Health-RI_healthri-ckanext-userportal)
+[![GitHub contributors](https://img.shields.io/github/contributors/Health-RI/healthri-ckanext-userportal)](https://github.com/Health-RI/healthri-ckanext-userportal/graphs/contributors)
 [![Contributor Covenant](https://img.shields.io/badge/Contributor%20Covenant-2.1-4baaaa.svg)](CODE_OF_CONDUCT.md)
 
 # ckanext-gdi-userportal
@@ -24,7 +22,7 @@ The profiles, the schema and the Solr fields are described in
 ## Requirements
 
 Developed and tested against CKAN 2.11 with ckanext-scheming, ckanext-fluent, ckanext-harvest,
-ckanext-dataset-series and ckanext-dcat installed; the image of `gdi-userportal-ckan-docker` installs them.
+ckanext-dataset-series and ckanext-dcat installed; the image of `healthri-ckan-docker` installs them.
 `requirements.txt` lists only the Python packages this extension imports itself.
 
 ## Installation
@@ -37,8 +35,8 @@ To install ckanext-gdi-userportal:
 
 2. Clone the source and install it into the virtualenv:
 
-       git clone https://github.com/GenomicDataInfrastructure/gdi-userportal-ckanext-gdi-userportal.git
-       cd gdi-userportal-ckanext-gdi-userportal
+       git clone https://github.com/Health-RI/healthri-ckanext-userportal.git
+       cd healthri-ckanext-userportal
        pip install -e .
        pip install -r requirements.txt
 
@@ -50,7 +48,7 @@ To install ckanext-gdi-userportal:
        sudo service apache2 reload
 
 In the GDI User Portal stack the plugin is installed and configured by
-[gdi-userportal-ckan-docker](https://github.com/GenomicDataInfrastructure/gdi-userportal-ckan-docker); the
+[healthri-ckan-docker](https://github.com/Health-RI/healthri-ckan-docker); the
 metadata profiles are selected there with `GDI_METADATA_PROFILES`.
 
 ## Config settings
@@ -64,8 +62,8 @@ metadata profiles are selected there with `GDI_METADATA_PROFILES`.
 
 To install ckanext-gdi-userportal for development, activate your CKAN virtualenv and do:
 
-    git clone https://github.com/GenomicDataInfrastructure/gdi-userportal-ckanext-gdi-userportal.git
-    cd gdi-userportal-ckanext-gdi-userportal
+    git clone https://github.com/Health-RI/healthri-ckanext-userportal.git
+    cd healthri-ckanext-userportal
     pip install -e .
     pip install -r requirements.txt
     pip install -r dev-requirements.txt
@@ -98,7 +96,7 @@ Add a new ckan.ini in your local repository and add the below values:
      ckan.harvest.s3_rdf.aws_secret_key = changeme
 
 Full stack with Docker Compose: see the README of
-[gdi-userportal-ckan-docker](https://github.com/GenomicDataInfrastructure/gdi-userportal-ckan-docker).
+[healthri-ckan-docker](https://github.com/Health-RI/healthri-ckan-docker).
 
 ## Configure User login
 

@@ -31,13 +31,13 @@ your contribution before you start; it makes the review faster for everyone.
 This project and everyone participating in it is governed by the
 [CKAN Extension GDI User Portal Code of Conduct](CODE_OF_CONDUCT.md).
 By participating, you are expected to uphold this code. Report unacceptable behaviour privately to the maintainers
-of the GDI User Portal, through the GenomicDataInfrastructure organisation on GitHub.
+of the GDI User Portal, through the Health-RI organisation on GitHub.
 
 ## I Have a Question
 
 Read the [documentation of the GDI User Portal](https://genomicdatainfrastructure.github.io/gdi-userportal-docs/)
-first, then search the existing [issues](https://github.com/GenomicDataInfrastructure/gdi-userportal-ckanext-gdi-userportal/issues).
-If neither answers the question, open a [new issue](https://github.com/GenomicDataInfrastructure/gdi-userportal-ckanext-gdi-userportal/issues/new)
+first, then search the existing [issues](https://github.com/Health-RI/healthri-ckanext-userportal/issues).
+If neither answers the question, open a [new issue](https://github.com/Health-RI/healthri-ckanext-userportal/issues/new)
 with as much context as you can: what you ran, the CKAN and Python versions, and the output you got.
 
 ## I Want To Contribute
@@ -54,7 +54,7 @@ with as much context as you can: what you ran, the CKAN and Python versions, and
 - Check that the behaviour is a bug and not a configuration or environment problem. The
   [documentation](https://genomicdatainfrastructure.github.io/gdi-userportal-docs/) and the
   [question section](#i-have-a-question) may help.
-- Search the [bug label](https://github.com/GenomicDataInfrastructure/gdi-userportal-ckanext-gdi-userportal/labels/bug)
+- Search the [bug label](https://github.com/Health-RI/healthri-ckanext-userportal/labels/bug)
   for an existing report.
 - Collect the traceback, the operating system, the CKAN and Python versions, and your input and output. Note whether
   you can reproduce the problem reliably.
@@ -64,7 +64,7 @@ with as much context as you can: what you ran, the CKAN and Python versions, and
 Do not report security issues in the public issue tracker. Report them privately through a GitHub security advisory
 on the repository.
 
-For any other bug, open an [issue](https://github.com/GenomicDataInfrastructure/gdi-userportal-ckanext-gdi-userportal/issues/new)
+For any other bug, open an [issue](https://github.com/Health-RI/healthri-ckanext-userportal/issues/new)
 that states the expected and the actual behaviour and gives the steps to reproduce it, ideally as a small test case.
 Do not label the issue yourself; the maintainers label it. An issue without reproduction steps is marked `needs-repro`
 and is not addressed until it is reproduced. A reproduced bug is marked `needs-fix`.
@@ -75,7 +75,7 @@ Enhancement suggestions cover new features and smaller improvements. Before you 
 
 - Check the [documentation](https://genomicdatainfrastructure.github.io/gdi-userportal-docs/) to see whether a
   configuration option already does it.
-- Search the [issues](https://github.com/GenomicDataInfrastructure/gdi-userportal-ckanext-gdi-userportal/issues) and
+- Search the [issues](https://github.com/Health-RI/healthri-ckanext-userportal/issues) and
   comment on an existing suggestion instead of opening a duplicate.
 - Make the case for users beyond one deployment. A feature for a small group of users is better kept in a separate plugin.
 

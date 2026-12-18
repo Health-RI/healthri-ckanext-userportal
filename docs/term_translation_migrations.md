@@ -19,7 +19,7 @@ The first migration, `001_initial_seed`, loads about 2,500 EU vocabulary labels 
 
 ## How it runs
 
-Migrations run when the CKAN container starts. `prerun.py` of gdi-userportal-ckan-docker (`run_term_translation_migrations`) runs
+Migrations run when the CKAN container starts. `prerun.py` of healthri-ckan-docker (`run_term_translation_migrations`) runs
 `ckan gdi-userportal translations migrate` after the CKAN database has been initialised or upgraded. It is skipped when
 `gdi_userportal` is not in `CKAN__PLUGINS`.
 
@@ -152,7 +152,7 @@ def downgrade() -> int:
 | Labels are missing from the API or from search | The terms are in `term_translation` for the language; the dataset was indexed after the migration (rebuild the index). |
 
 Direct database access, when the CLI fails (the database service and the user come from the `.env` of
-gdi-userportal-ckan-docker):
+healthri-ckan-docker):
 
 ```bash
 docker exec -it <db-container> psql -U <db-user> -d <db-name>
