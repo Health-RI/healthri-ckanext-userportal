@@ -1,212 +1,188 @@
 # SPDX-FileCopyrightText: 2024 PNED G.I.E.
+# SPDX-FileContributor: 2026 Stichting Health-RI
 #
 # SPDX-License-Identifier: Apache-2.0
 
-name: Publish release
+name: Release
 
+# A release is a version tag. Push `vX.Y.Z` (after setting the same version in setup.py) and this workflow
+# builds the Solr image, scans it, pushes it to ghcr.io/health-ri and creates the GitHub release, whose
+# generated notes are the changelog. There is no automatic publish on main and nothing is deployed.
+#
+# A manual run (Actions > Release > Run workflow) builds and scans the chosen ref and publishes nothing.
 on:
+  push:
+    tags:
+      - "v[0-9]*.[0-9]*.[0-9]*"
   workflow_dispatch:
-    inputs:
-      version:
-        description: 'Version increment (major, minor, patch)'
-        required: true
-        default: 'patch'
 
 permissions: {}
 
+# One release at a time, and a running release is never cancelled.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: ghcr.io/genomicdatainfrastructure/gdi-userportal-solr
-  REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
-  REPO: ${{ github.repository }}
+  IMAGE_NAME: ghcr.io/health-ri/healthri-solr
 
 jobs:
   ort:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: oss-review-toolkit/ort-ci-github-action@086d928d24ef1653dc0777296b312fda5faaaf52 # v1.2.0
+      - uses: oss-review-toolkit/ort-ci-github-action@v1
         with:
           allow-dynamic-versions: "true"
           fail-on: "issues"
           run: "cache-dependencies,cache-scan-results,labels,analyzer,evaluator,advisor,reporter,upload-results"
 
-  versioning:
+  version:
+    name: Tag matches setup.py
     runs-on: ubuntu-latest
-    needs: ort
     permissions:
-      contents: write
-    outputs:
-      new_tag: ${{ steps.tagging.outputs.new_tag }}
+      contents: read
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
           persist-credentials: false
-
-      - name: Set Git User Identity
-        run: |
-          git config --local user.email "lnds-Sysadmins@users.noreply.github.com"
-          git config --local user.name "LNDS-Sysadmins"
-
-      - name: Fetch Latest Tag and Increment Version
-        id: tagging
+      - name: Compare the tag with the version in setup.py
+        if: github.ref_type == 'tag'
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION_INCREMENT: ${{ github.event.inputs.version }}
-          REPOSITORY: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
         run: |
-          git remote set-url origin "https://x-access-token:$GH_TOKEN@github.com/$REPOSITORY.git"
-          LATEST_TAG=$(git tag --sort=-creatordate | head -n 1)
-          echo "Latest tag: $LATEST_TAG"
-          
-          # Extract Major, Minor, Patch
-          IFS='.' read -r MAJOR MINOR PATCH <<<"${LATEST_TAG//v/}"
-          INCREMENT="$VERSION_INCREMENT"
-          if [[ "$INCREMENT" != "major" && "$INCREMENT" != "minor" && "$INCREMENT" != "patch" ]]; then
-            echo "Invalid version increment: $INCREMENT"
-            exit 1
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::$TAG is not a release tag (vX.Y.Z)"; exit 1
           fi
-          echo "Updating : $INCREMENT version"
-          
-          case "$INCREMENT" in
-            major) MAJOR=$((MAJOR + 1)); MINOR=0; PATCH=0 ;;
-            minor) MINOR=$((MINOR + 1)); PATCH=0 ;;
-            patch|*) PATCH=$((PATCH + 1)) ;;
-          esac
+          declared=$(sed -nE "s/^[[:space:]]*version=['\"]([^'\"]+)['\"].*/\1/p" setup.py | head -n 1)
+          if [ "v$declared" != "$TAG" ]; then
+            echo "::error::setup.py declares version '$declared' but the tag is $TAG"; exit 1
+          fi
 
-          NEW_TAG="v$MAJOR.$MINOR.$PATCH"
-          echo "Pushing this tag: $NEW_TAG"
-          
-          git tag -a "$NEW_TAG" -m "Release $NEW_TAG"
-          git push origin "$NEW_TAG"
-
-          echo "New tag pushed: $NEW_TAG"
-          echo "new_tag=$NEW_TAG" >> $GITHUB_OUTPUT
-
-  publish-release:
+  image:
+    name: Build, scan and push the Solr image
     runs-on: ubuntu-latest
-    needs: versioning
+    needs: [ort, version]
     permissions:
-      contents: write
-    steps:
-      - name: Checkout Repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Install GitHub CLI
-        run: sudo apt-get install -y gh
-
-      - name: Generate and Publish GitHub Release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NEW_TAG: ${{ needs.versioning.outputs.new_tag }}
-        run: |
-          PREVIOUS_TAG=$(git tag --sort=-creatordate | sed -n '2p')
-
-          echo "Creating GitHub release for $NEW_TAG from previous release $PREVIOUS_TAG"
-          
-          gh release create "$NEW_TAG" \
-            --title "Release $NEW_TAG" \
-            --generate-notes \
-            --notes-start-tag "$PREVIOUS_TAG"
-
-  build-and-push-solr-image:
-    runs-on: ubuntu-latest
-    needs: [versioning, publish-release]
-    permissions:
-      contents: write
+      contents: read
       packages: write
+      security-events: write # upload the Trivy SARIF to the Security tab
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    env:
+      LOCAL_IMAGE: localbuild:scan
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - name: Log in to the Container registry
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Extract metadata (tags, labels) for Docker
+      # X.Y.Z and X.Y for a release; the full commit SHA always, as every Health-RI image on ghcr.io has it.
+      - name: Extract metadata (tags, labels)
         id: meta
-        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        uses: docker/metadata-action@v6
         with:
           images: ${{ env.IMAGE_NAME }}
           tags: |
-            type=schedule,priority=400
-            type=ref,event=branch,priority=600
-            type=ref,event=pr,priority=500
-            type=semver,pattern={{version}},priority=700,value=${{ needs.versioning.outputs.new_tag }}
-            type=sha,priority=1000
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,format=long,prefix=
 
-      - name: Extract last tag
-        id: tag
-        env:
-          META_TAGS: ${{ steps.meta.outputs.tags }}
-        run: |
-          IFS=',' read -ra TAGS <<< "$META_TAGS"
-          LAST_INDEX=$((${#TAGS[@]} - 1))
-          echo "last_tag=${TAGS[LAST_INDEX]}" >> $GITHUB_OUTPUT
-
-      - name: Build Docker image for scanning
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      - name: Build the image for scanning
+        uses: docker/build-push-action@v7
         with:
           context: ./solr
           push: false
           load: true
-          tags: ${{ steps.tag.outputs.last_tag }}
+          tags: ${{ env.LOCAL_IMAGE }}
           labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
-      - name: Run Trivy vulnerability scanner
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+      - name: Trivy scan (report)
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: "${{ steps.tag.outputs.last_tag }}"
-          format: "table"
-          exit-code: "1"
+          scan-type: image
+          image-ref: ${{ env.LOCAL_IMAGE }}
+          format: sarif
+          output: trivy-results.sarif
+          severity: CRITICAL,HIGH
           ignore-unfixed: true
-          vuln-type: "os,library"
-          severity: "CRITICAL"
-          trivyignores: "./solr/.trivyignore"
+          trivyignores: ./solr/.trivyignore
+          hide-progress: true
+          exit-code: "0"
 
-      - name: Build and push Docker image
+      - name: Upload the Trivy results to the Security tab
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy-results.sarif
+          category: trivy
+
+      - name: Trivy scan (fail on CRITICAL)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ env.LOCAL_IMAGE }}
+          format: table
+          severity: CRITICAL
+          ignore-unfixed: true
+          trivyignores: ./solr/.trivyignore
+          hide-progress: true
+          exit-code: "1"
+
+      - name: Push the image
         id: push
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        uses: docker/build-push-action@v7
         with:
           context: ./solr
-          push: true
+          push: ${{ github.ref_type == 'tag' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          provenance: true
 
-      - name: Generate image SBOM
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+  # The tag already exists, so this only publishes the release: generated notes plus the image SBOM.
+  release:
+    name: Create the GitHub release
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    needs: image
+    permissions:
+      contents: write # create the release, upload the SBOM
+      packages: read
+    steps:
+      - uses: docker/login-action@v4
         with:
-          image-ref: ${{ env.IMAGE_NAME }}@${{ steps.push.outputs.digest }}
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Generate the image SBOM
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE_NAME }}@${{ needs.image.outputs.digest }}
           format: cyclonedx
           output: sbom.cdx.json
 
-      - name: Attach SBOM to the release
-        run: gh release upload "$NEW_TAG" sbom.cdx.json --clobber --repo "$REPO"
+      - name: Create the release
         env:
-          GH_TOKEN: ${{ github.token }}
-          NEW_TAG: ${{ needs.versioning.outputs.new_tag }}
-
-  call-generate-changelog:
-    needs: [versioning, build-and-push-solr-image]
-    permissions:
-      contents: write
-      pull-requests: write
-    uses: $/.github/workflows/generate_changelog.yml
-    with:
-      tag: ${{ needs.versioning.outputs.new_tag }}
-        
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" sbom.cdx.json \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --title "Release $TAG" \
+            --generate-notes

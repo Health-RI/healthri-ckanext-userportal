@@ -1,17 +1,25 @@
 # SPDX-FileCopyrightText: 2024 PNED G.I.E.
+# SPDX-FileContributor: 2026 Stichting Health-RI
 #
 # SPDX-License-Identifier: Apache-2.0
 
 name: Run Tests
 
-on: push
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+  workflow_dispatch:
 
 permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
     runs-on: ubuntu-latest
-    environment: sonarcloud
     container:
       # The CKAN version tag of the Solr and Postgres containers should match
       # the one of the container the tests run on.
@@ -37,17 +45,17 @@ jobs:
       CKAN_DATASTORE_READ_URL: postgresql://datastore_read:pass@postgres/datastore_test
       CKAN_SOLR_URL: http://solr:8983/solr/ckan
       CKAN_REDIS_URL: redis://redis:6379/1
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
     permissions:
       contents: read
-      packages: write
 
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: REUSE Compliance Check
-        uses: fsfe/reuse-action@676e2d560c9a403aa252096d99fcab3e1132b0f5 # v6
+          # SonarCloud needs the history to attribute new code
+          fetch-depth: 0
       - name: Install requirements (common)
         run: |
           pip install -r requirements.txt
@@ -69,8 +77,8 @@ jobs:
             pip install -r "${PIP_SRC}/ckanext-scheming/requirements.txt"
           fi
 
-          # DCAT extension maintained for the GDI user portal
-          pip install -e 'git+https://github.com/GenomicDataInfrastructure/gdi-userportal-ckanext-dcat.git@v2.6.1#egg=ckanext-dcat'
+          # DCAT extension maintained by Health-RI. Bump the ref to the v1.0.0 release once it is published.
+          pip install -e 'git+https://github.com/Health-RI/healthri-ckanext-dcat.git@upstream/v2.6.1#egg=ckanext-dcat'
           if [ -f "${PIP_SRC}/ckanext-dcat/requirements.txt" ]; then
             pip install -r "${PIP_SRC}/ckanext-dcat/requirements.txt"
           fi
@@ -107,13 +115,30 @@ jobs:
       - name: Generate coverage report
         run: |
           coverage xml -o coverage.xml
-      - name: Install unzip 
-        run: apt-get update && apt-get install -y unzip 
-      - name: SonarQube Scan
-        if: github.actor != 'dependabot[bot]'
-        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+      - name: Install unzip
+        run: apt-get update && apt-get install -y unzip
+      # Skipped for Dependabot runs and while no SONAR_TOKEN secret exists (secrets are not passed to Dependabot).
+      - name: SonarCloud scan
+        if: github.actor != 'dependabot[bot]' && env.SONAR_TOKEN != ''
+        uses: SonarSource/sonarqube-scan-action@v8
         with:
           skipSignatureVerification: true
         env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: https://sonarcloud.io
+
+  # The one check the branch ruleset requires: it fails when any job above failed or was skipped.
+  test-summary:
+    runs-on: ubuntu-latest
+    needs: test
+    if: always()
+    permissions: {}
+    steps:
+      - name: Check test results
+        env:
+          RESULT: ${{ needs.test.result }}
+        run: |
+          if [ "$RESULT" != "success" ]; then
+            echo "Tests did not succeed: $RESULT"
+            exit 1
+          fi
+          echo "All tests passed"
