@@ -814,13 +814,27 @@ def _schema_path(reference: str) -> Path:
     return Path(next(iter(spec.submodule_search_locations))) / relative
 
 
-def all_pack_fields() -> List[dict]:
-    """The dataset fields of every pack in the registry, enabled or not: what a leftover is measured against, so
-    that the fields of a profile that is only switched off are never removed."""
+def all_pack_field_lists() -> List[List[dict]]:
+    """The dataset fields of every pack in the registry, enabled or not, one list per pack."""
     from ckanext.gdi_userportal.profile_packs import generator
 
     names = generator.Registry().pack_names()
-    return merge_fields(generator.build_schema([name]).schema["dataset_fields"] for name in names)
+    return [generator.build_schema([name]).schema["dataset_fields"] for name in names]
+
+
+def known_schema(base: SolrSchema, dataset_fields: List[dict], pack_field_lists: Iterable[List[dict]]) -> SolrSchema:
+    """What a leftover is measured against: the schema of the stack and the fields of every pack, enabled or not, so
+    that the fields of a profile that is only switched off are never removed.
+
+    Each pack is derived on its own. Packs can define one field name in different ways (the alternative title is a
+    list of texts in one and a text per language in another), and ``merge_fields`` keeps only the first definition, so
+    the Solr field of the others would be taken for a leftover."""
+    known = wanted_schema(base, dataset_fields)
+    for pack_fields in pack_field_lists:
+        derived = wanted_schema(base, merge_fields([dataset_fields, pack_fields]))
+        for name, field_spec in derived.fields.items():
+            known.fields.setdefault(name, field_spec)
+    return known
 
 
 def schema_files_from_ini(ini_path) -> List[Path]:
@@ -996,7 +1010,7 @@ def main(argv=None) -> int:
         return EXIT_OK
 
     wanted = wanted_schema(base, dataset_fields)
-    known = wanted_schema(base, merge_fields([dataset_fields, all_pack_fields()])) if args.remove_leftovers else None
+    known = known_schema(base, dataset_fields, all_pack_field_lists()) if args.remove_leftovers else None
     if args.dry_run:
         try:
             live = read_live_schema(args.solr_url)

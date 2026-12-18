@@ -728,6 +728,24 @@ def test_the_first_definition_of_a_field_wins_when_the_types_share_it(solr):
     assert merged[0]["repeating_subfields"]
 
 
+def test_a_field_that_two_packs_define_differently_is_known_by_every_definition(solr, base):
+    """R8 keeps the alternative title as a list of texts, Health-RI 2.1.0 as a text per language: the Solr field of
+    the definition that merge_fields drops must not turn into a leftover."""
+    title = [field("title")]
+    list_of_texts = [field("alt", preset="multiple_text", validators="ignore_missing scheming_multiple_text")]
+    text_per_language = [field("alt", preset="fluent_text")]
+    live = solr.SolrSchema(
+        fields={**base.fields, "alt": spec("alt", multiValued=True), "old": spec("old")},
+        field_types=set(base.field_types) | {"string"},
+    )
+
+    merged_first_wins = solr.wanted_schema(base, solr.merge_fields([title, text_per_language, list_of_texts]))
+    known = solr.known_schema(base, title, [text_per_language, list_of_texts])
+
+    assert solr.leftovers(merged_first_wins, live) == ["alt", "old"]
+    assert solr.leftovers(known, live) == ["old"]
+
+
 def test_a_delete_is_described(solr):
     assert solr.describe(("delete-field", {"name": "old"})) == "delete-field old"
 
