@@ -1,0 +1,147 @@
+# SPDX-FileCopyrightText: 2026 Stichting Health-RI
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# What Health-RI metadata model v2.1.0 adds to the dataset (https://github.com/Health-RI/health-ri-metadata/tree/v2.1.0),
+# and the three properties it defines differently from gdi_current and HealthDCAT-AP Release 8: the alternative
+# title, the provenance and the other identifier. The labels are the property labels of the model.
+#
+# The domain of the data and the measurement technique have a value list (Formalisation(shacl)/Core/ValueLists in the
+# model repository, CC BY 4.0). The list is what the edit form suggests; the SHACL shapes do not restrict the values to
+# it, so any IRI is accepted and stored, also from a harvest.
+
+dataset_fields:
+  - field_name: alternative_title
+    label: Alternative title
+    preset: fluent_text
+    display_snippet: all_languages.html
+    help_text: Another name by which the dataset is known (dct:alternative), one per language.
+
+  - field_name: provenance
+    label: Provenance
+    repeating_label: Provenance statement
+    repeating_subfields:
+      - field_name: label_translated
+        label: Statement
+        preset: fluent_markdown
+        display_snippet: all_languages.html
+        help_text: The statement in each language.
+    help_text: Statements about the lineage of the dataset (dct:provenance, a dct:ProvenanceStatement with an rdfs:label).
+
+  - field_name: alternate_identifier
+    solr: {flatten: [notation], text: false}
+    label: Other identifier
+    repeating_label: Identifier
+    repeating_subfields:
+      - field_name: notation
+        label: Identifier
+        help_text: The identifier (skos:notation), such as a DOI, a DataCite or a MAST/ADS identifier.
+
+      - field_name: schema_agency
+        label: Schema agency
+        help_text: The name of the agency that issued the identifier (adms:schemaAgency).
+    help_text: A secondary identifier of the dataset (adms:identifier), with the agency that issued it.
+
+  - field_name: has_topic
+    translate: true
+    label: Domain of the data
+    preset: multiple_text
+    form_snippet: multiple_text_suggestions.html
+    validators: ignore_missing scheming_multiple_text
+    choices:
+      - value: http://edamontology.org/topic_0622
+        label: "Genomics"
+      - value: http://edamontology.org/topic_3308
+        label: "Transcriptomics"
+      - value: http://edamontology.org/topic_3173
+        label: "Epigenomics"
+      - value: http://edamontology.org/topic_0121
+        label: "Proteomics"
+      - value: http://edamontology.org/topic_3172
+        label: "Metabolomics"
+      - value: http://edamontology.org/topic_3384
+        label: "Medical imaging"
+      - value: http://id.nlm.nih.gov/mesh/D011795
+        label: "Surveys and Questionnaires"
+      - value: http://edamontology.org/topic_4021
+        label: "Multiomics"
+      - value: http://edamontology.org/topic_3174
+        label: "Metagenomics"
+    help_text: The data domain or domains of the dataset (edam:has_topic), from the EDAM topics of the Health-RI value list. Any IRI is accepted.
+
+  - field_name: measurement_technique
+    translate: true
+    label: Measurement technique
+    preset: multiple_text
+    form_snippet: multiple_text_suggestions.html
+    validators: ignore_missing scheming_multiple_text
+    choices:
+      - value: http://edamontology.org/topic_3673
+        label: "Whole genome sequencing"
+      - value: http://edamontology.org/topic_3676
+        label: "Exome sequencing"
+      - value: http://purl.obolibrary.org/obo/NCIT_C158253
+        label: "Targeted Genome Sequencing"
+      - value: http://edamontology.org/topic_3170
+        label: "RNA-Seq"
+      - value: http://id.nlm.nih.gov/mesh/D000092386
+        label: "Single-Cell Gene Expression Analysis"
+      - value: http://edamontology.org/topic_4028
+        label: "Single-cell sequencing"
+      - value: http://www.ebi.ac.uk/efo/EFO_0002759
+        label: "methylation profiling by array"
+      - value: http://edamontology.org/topic_4061
+        label: "Bisulfite sequencing"
+      - value: http://edamontology.org/topic_3169
+        label: "ChIP-seq"
+      - value: http://edamontology.org/topic_4053
+        label: "ATAC-seq"
+      - value: http://edamontology.org/topic_4052
+        label: "Hi-C"
+      - value: http://id.nlm.nih.gov/mesh/D013058
+        label: "Mass Spectrometry"
+      - value: http://id.nlm.nih.gov/mesh/D000097922
+        label: "Liquid Chromatography-Mass Spectrometry"
+      - value: http://purl.obolibrary.org/obo/CHMO_0000701
+        label: "liquid chromatography-tandem mass spectrometry"
+      - value: http://id.nlm.nih.gov/mesh/D008401
+        label: "Gas Chromatography-Mass Spectrometry"
+      - value: http://edamontology.org/topic_3518
+        label: "Microarray experiment"
+      - value: http://edamontology.org/topic_3444
+        label: "Magnetic resonance imaging"
+      - value: http://edamontology.org/topic__RDos3h5yRfjhLUcOImDOFgB
+        label: "Positron emission tomography"
+      - value: http://edamontology.org/topic__RxfmHE99gOkUOOML5krfsJ
+        label: "Computed tomography"
+      - value: http://edamontology.org/topic__RBHw300pzIYcttGsAmIZvk5
+        label: "Ultrasonography"
+      - value: http://edamontology.org/topic______X_ray_imaging
+        label: "X-ray imaging"
+      - value: http://edamontology.org/topic__RBkRgSi7js0c70kjiPgYTgR
+        label: "Single-photon emission computed tomography"
+      - value: http://edamontology.org/topic______Optical_Coherence_Tomography
+        label: "Optical coherence tomography"
+      - value: http://id.nlm.nih.gov/mesh/D008327
+        label: "Mammography"
+      - value: http://id.nlm.nih.gov/mesh/D009682
+        label: "Magnetic Resonance Spectroscopy"
+      - value: http://edamontology.org/topic_4056
+        label: "Long-read sequencing"
+      - value: http://id.nlm.nih.gov/mesh/D020161
+        label: "Physical Chromosome Mapping"
+    help_text: The technique, method or technology used to generate the data (schema:measurementTechnique), from the Health-RI value list. Any IRI is accepted.
+
+  - field_name: health_condition_of_interest
+    translate: true
+    label: Health condition of interest
+    preset: multiple_text
+    validators: ignore_missing scheming_multiple_text
+    help_text: A SNOMED CT, ICD-10, ICD-11 or ORPHAcode concept for a disease, disorder or other clinical condition the dataset concerns as a whole (hri:healthConditionOfInterest).
+
+  - field_name: anatomical_location_covered
+    translate: true
+    label: Anatomical location covered
+    preset: multiple_text
+    validators: ignore_missing scheming_multiple_text
+    help_text: A SNOMED CT concept for the anatomical structure the dataset covers as a whole (hri:anatomicalLocationCovered), for example Lung structure (http://snomed.info/id/39607008).

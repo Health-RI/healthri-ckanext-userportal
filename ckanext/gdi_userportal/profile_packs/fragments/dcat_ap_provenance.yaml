@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Stichting Health-RI
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# The provenance of a dataset as one text per language. Health-RI v2.1 has a list of provenance statements instead
+# (hri_additions).
+
+dataset_fields:
+  - field_name: provenance
+    label: Provenance
+    preset: fluent_markdown
+    help_text: A statement about the lineage of the dataset.

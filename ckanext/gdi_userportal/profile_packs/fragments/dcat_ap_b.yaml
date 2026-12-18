@@ -17,11 +17,6 @@ dataset_fields:
       nl: Gebruik deze filter om datasets op publicatiefrequentie te zoeken.
     facet_key: frequency
 
-  - field_name: provenance
-    label: Provenance
-    preset: fluent_markdown
-    help_text: A statement about the lineage of the dataset.
-
   - field_name: dcat_type
     translate: true
     solr: {multiple: true}   # R8 allows several types; the Solr field is the same in every profile, so a filter on it keeps working

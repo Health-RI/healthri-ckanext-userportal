@@ -3,10 +3,6 @@
 # SPDX-License-Identifier: Apache-2.0
 
 dataset_fields:
-  - field_name: spatial_resolution_in_meters
-    label: Spatial resolution in meters
-    help_text: Minimum spatial separation resolvable in a dataset, measured in meters.
-
   - field_name: access_rights
     translate: true
     label: Access rights
@@ -16,17 +12,6 @@ dataset_fields:
       en: Use this filter to search datasets by access rights.
       nl: Gebruik deze filter om datasets op toegangsrechten te zoeken.
     facet_key: access_rights
-
-  - field_name: alternate_identifier
-    solr: {text: false}
-    label: Other identifier
-    preset: multiple_text
-    validators: ignore_missing scheming_multiple_text
-    help_text: This property refers to a secondary identifier of the dataset, such as MAST/ADS, DataCite, DOI, etc.
-    filter_help_text:
-      en: Use this filter to search datasets by other identifiers.
-      nl: Gebruik deze filter om datasets op andere identificatoren te zoeken.
-    facet_key: alternate_identifier
 
   - field_name: theme
     translate: true

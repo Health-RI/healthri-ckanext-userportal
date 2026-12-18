@@ -15,13 +15,17 @@ fragments:
   - dcat_ap_a2
   - gdi_dataset_status
   - dcat_ap_b
+  - dcat_ap_provenance
   - gdi_spatial
   - dcat_ap_b3
+  - dcat_ap_alternate_identifier
+  - dcat_ap_spatial_resolution
   - gdi_resource_checksum
   - dcat_ap_b3_distribution
   - gdi_resource_retention
   - dcat_ap_b2
   - health_base_a
+  - health_category
   - gdi_publisher_legacy
   - gdi_trusted_data_holder
   - health_base_b
