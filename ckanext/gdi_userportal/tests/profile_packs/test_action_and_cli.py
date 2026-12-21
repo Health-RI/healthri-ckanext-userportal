@@ -7,7 +7,7 @@ The conformance API action and the ``profiles prune`` command, with CKAN's globa
 
 These need CKAN and this extension importable, but no database and no running CKAN:
 
-    uv run --no-project --python 3.10 --with ckan==2.11.5 --with-requirements <ckan freeze> \
+    uv run --no-project --python 3.11 --with ckan==2.11.8 --with-requirements <ckan freeze> \
         --with sqlalchemy --with pytest --with-editable . python -I -m pytest -p no:ckan <this file>
 
 Without CKAN the module is skipped. The prune command runs against SQLite.

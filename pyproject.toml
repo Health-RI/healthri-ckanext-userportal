@@ -15,7 +15,7 @@ version = "0.0.0"
 description = "Extension for GDI - User Portal Customizations"
 readme = "README.md"
 license = "Apache-2.0"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 authors = [
     {name = "Stichting Health-RI", email = "servicedesk@health-ri.nl"},
     {name = "GenomicDataInfrastructure"}
@@ -23,7 +23,7 @@ authors = [
 keywords = ["ckan", "ckanext"]
 classifiers = [
     "Development Status :: 4 - Beta",
-    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
 ]
 dependencies = [
     "python-dateutil==2.9.0.post0",
