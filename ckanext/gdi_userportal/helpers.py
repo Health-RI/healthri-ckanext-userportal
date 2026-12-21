@@ -203,12 +203,36 @@ def _is_editor_or_sysadmin() -> bool:
     return bool(organizations)
 
 
+def _is_trimmed_copy(record: Any) -> bool:
+    """Whether ``record`` is a dataset cut down to CKAN's core fields, as the lists of a group or organization hold.
+
+    ``organization_show`` and ``group_show`` (the featured organizations on the home page, the group pages) run the
+    datasets they list through the show schema of the group, which keeps core fields only: no ``contact``,
+    ``creator``, ``publisher``, ``tags``, ``resources`` and no ``extras``. ``package_show`` and ``package_search``
+    always give ``extras``, a list that is empty when there is none, so a record without the key is such a copy.
+    """
+    return isinstance(record, dict) and "extras" not in record and bool(record.get("id"))
+
+
 def profile_conformance(record: dict[str, Any] | None) -> dict[str, Any] | None:
     """The conformance of a dataset or dataset series to the metadata profiles it comes from.
 
-    For the dataset, series and search pages; see ``conformance_service.page_indicator``. None when there is
-    nothing to show, ``{"error": True}`` when it cannot be computed; never raises.
+    For the dataset, series and search pages and the lists of a group or organization; see
+    ``conformance_service.page_indicator``. A copy cut down to the core fields (``_is_trimmed_copy``) is read again
+    by its id first: judged as it is, it would lack every mandatory property that is not a core field and be
+    reported as not conformant. When it cannot be read again the answer is ``{"error": True}``, which the page shows
+    as "Conformance unavailable", and not a wrong verdict. None when there is nothing to show; never raises.
     """
+    if record is not None and _is_trimmed_copy(record):
+        package_id = record["id"]
+        try:
+            user = getattr(tk.current_user, "name", "") or ""
+            record = tk.get_action("package_show")({"user": user}, {"id": package_id})
+        except Exception as error:  # noqa: BLE001 - a badge must not break a page
+            conformance_service.log.warning(
+                "Could not read dataset %s again to compute its conformance: %s", package_id, error
+            )
+            return conformance_service.unavailable()
     return conformance_service.page_indicator(record, tk.config, _source_profiles)
 
 

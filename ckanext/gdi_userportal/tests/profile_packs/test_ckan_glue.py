@@ -128,3 +128,68 @@ def test_the_source_lookup_of_a_request_is_asked_once_per_source_and_keeps_the_u
     with app.app_context():  # the next request asks again
         helpers._source_profiles(["known"])
     assert asked[-1] == ["known"]
+
+
+# The datasets of a group or organization list (the featured organizations on the home page) arrive cut down to
+# CKAN's core fields, without ``extras``. Judged as they are, they lack every mandatory property that is not a core
+# field and are called not conformant, which the dataset page, built from package_show, then contradicts.
+
+FULL_RECORD = {"id": "d-1", "type": "dataset", "extras": [], "contact": [{"name": "A"}], "title": "full"}
+TRIMMED_RECORD = {"id": "d-1", "type": "dataset", "title": "trimmed"}
+SOME_INDICATOR = {"kind": "dataset", "profiles": [], "failing": []}
+
+
+@pytest.fixture
+def conformance(monkeypatch):
+    """``helpers.profile_conformance`` with the service and the lookups stubbed; what it is asked is recorded."""
+    from types import SimpleNamespace
+
+    seen = SimpleNamespace(judged=[], read=[])
+
+    def judge(record, config, source_profiles):
+        seen.judged.append(record)
+        return SOME_INDICATOR
+
+    def get_action(name):
+        def action(context, data_dict):
+            seen.read.append((name, context, data_dict))
+            return FULL_RECORD
+
+        return action
+
+    monkeypatch.setattr(helpers.conformance_service, "page_indicator", judge)
+    monkeypatch.setattr(helpers.tk, "get_action", get_action)
+    monkeypatch.setattr(helpers.tk, "current_user", SimpleNamespace(name="alice"), raising=False)
+    return seen
+
+
+def test_a_record_with_extras_is_judged_as_it_is(conformance):
+    assert helpers.profile_conformance(FULL_RECORD) is SOME_INDICATOR
+
+    assert conformance.judged == [FULL_RECORD]
+    assert conformance.read == []
+
+
+def test_a_trimmed_copy_is_read_again_by_its_id_and_the_whole_record_is_judged(conformance):
+    assert helpers.profile_conformance(TRIMMED_RECORD) is SOME_INDICATOR
+
+    assert conformance.read == [("package_show", {"user": "alice"}, {"id": "d-1"})]
+    assert conformance.judged == [FULL_RECORD]
+
+
+def test_a_trimmed_copy_that_cannot_be_read_again_is_unavailable_and_not_called_not_conformant(conformance, monkeypatch):
+    def broken(name):
+        raise RuntimeError("db down")
+
+    monkeypatch.setattr(helpers.tk, "get_action", broken)
+
+    assert helpers.profile_conformance(TRIMMED_RECORD) == {"error": True}
+    assert conformance.judged == []
+
+
+@pytest.mark.parametrize("record", [None, {"type": "dataset"}], ids=["no record", "no id to read it by"])
+def test_what_has_no_id_to_read_it_by_is_left_to_the_service(conformance, record):
+    assert helpers.profile_conformance(record) is SOME_INDICATOR
+
+    assert conformance.read == []
+    assert conformance.judged == [record]
