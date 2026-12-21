@@ -2,11 +2,14 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-# Jetty jars that replace the ones bundled in solr:10.1.0-slim (Jetty 12.0.34: CVE-2026-10050, CVE-2026-6790,
-# CVE-2026-10051, CVE-2026-8384, fixed in 12.0.35/12.0.36), until an official Solr release ships a fixed Jetty.
+# Jars that replace the ones bundled in solr:10.1.0-slim, until an official Solr release ships fixed ones:
+#   Jetty 12.0.34: CVE-2026-10050, CVE-2026-6790, CVE-2026-10051, CVE-2026-8384 (fixed in 12.0.35/12.0.36)
+#   snappy-java 1.1.10.8: CVE-2026-108106, CVE-2026-93451, CVE-2026-116590 (fixed in 1.1.10.9)
+#   guava 33.7.1: CVE-2026-102554 (fixed in 33.7.2)
+#   opentelemetry 1.65.0: CVE-2026-118259 (api fixed in 1.67.0; the whole 1.x family moves together)
 # Each line: <sha256> <path under https://repo1.maven.org/maven2/> <dir under /opt/solr> <jar it replaces>
 # Hashes were checked against Maven Central's .sha1/.sha512 files and the release signatures
-# (Jetty: Olivier Lamy).
+# (Jetty: Olivier Lamy). The others: Maven Central's .sha1 files.
 1372f5a5dcb75a944db7a233f062533273a9abc524bfbd2e3de1ea768d9cba49  org/eclipse/jetty/jetty-http/12.0.40/jetty-http-12.0.40.jar  server/lib/ext  jetty-http-12.0.34.jar
 547075239043be0ff6aea6eb846425229bc637506db98948da25cd31fc5a895b  org/eclipse/jetty/http2/jetty-http2-common/12.0.40/jetty-http2-common-12.0.40.jar  server/lib/ext  jetty-http2-common-12.0.34.jar
 567e2dd6cb12ef3d32bf42ac715d99b459ea49ecabe155cedcd887c358a4b832  org/eclipse/jetty/http2/jetty-http2-hpack/12.0.40/jetty-http2-hpack-12.0.40.jar  server/lib/ext  jetty-http2-hpack-12.0.34.jar
@@ -31,3 +34,14 @@ da883e1f220080b106f5201c028051df23e84a961d538e7bd208b2a412bec450  org/eclipse/je
 106d67e38d1a68e0bc883d1e98f6cda611c252ba7c61e7f11f502446bd3757f4  org/eclipse/jetty/jetty-client/12.0.40/jetty-client-12.0.40.jar  server/solr-webapp/webapp/WEB-INF/lib  jetty-client-12.0.34.jar
 a6f516f9feb7226e0e8ec7ba0a17780adcf9418109e4214b2ae41f9a82f7ca82  org/eclipse/jetty/http2/jetty-http2-client/12.0.40/jetty-http2-client-12.0.40.jar  server/solr-webapp/webapp/WEB-INF/lib  jetty-http2-client-12.0.34.jar
 873e101340f70ac92cb42692d80f1426ed96a8941e78b5d1b2e2b57e4a4babad  org/eclipse/jetty/http2/jetty-http2-client-transport/12.0.40/jetty-http2-client-transport-12.0.40.jar  server/solr-webapp/webapp/WEB-INF/lib  jetty-http2-client-transport-12.0.34.jar
+b530942257fb935f8b2cfaa5f8eb5bd59c555fd8e8d01b8ce98912e077ea606c  com/google/guava/guava/33.7.2-jre/guava-33.7.2-jre.jar  server/solr-webapp/webapp/WEB-INF/lib  guava-33.7.1-jre.jar
+35228628442e4b9797681c7cbd3b26594f6da3379159dbd0cb07094ed3aece0d  org/xerial/snappy/snappy-java/1.1.10.9/snappy-java-1.1.10.9.jar  server/solr-webapp/webapp/WEB-INF/lib  snappy-java-1.1.10.8.jar
+538d1dff2f9a37aecbc0ef98fd17273a3affb058e734e6763a3a07a38a5fdc59  io/opentelemetry/opentelemetry-api/1.67.0/opentelemetry-api-1.67.0.jar  server/solr-webapp/webapp/WEB-INF/lib  opentelemetry-api-1.65.0.jar
+fea3d78726e49620168c3f6194ff491edfd1ec89b2df06fd5d5b73e55d74a342  io/opentelemetry/opentelemetry-api-incubator/1.67.0-alpha/opentelemetry-api-incubator-1.67.0-alpha.jar  server/solr-webapp/webapp/WEB-INF/lib  opentelemetry-api-incubator-1.65.0-alpha.jar
+da97bdb395418e16ecdcbe7ad3497f45b9e767ceda4ae7e86133e7a757ac377f  io/opentelemetry/opentelemetry-common/1.67.0/opentelemetry-common-1.67.0.jar  server/solr-webapp/webapp/WEB-INF/lib  opentelemetry-common-1.65.0.jar
+40fb813fb5e27ec2691daa29c81b572b5b1541ef9b41e62490c3ee3e6407c55e  io/opentelemetry/opentelemetry-context/1.67.0/opentelemetry-context-1.67.0.jar  server/solr-webapp/webapp/WEB-INF/lib  opentelemetry-context-1.65.0.jar
+21322a52d55c90e607c47379b7acad91758df008e269d34a6b160cb17d7a0d3d  io/opentelemetry/opentelemetry-exporter-prometheus/1.67.0-alpha/opentelemetry-exporter-prometheus-1.67.0-alpha.jar  server/solr-webapp/webapp/WEB-INF/lib  opentelemetry-exporter-prometheus-1.65.0-alpha.jar
+52a8f599a368a3d62185e37053f6a53175d6fbe3ecc1d565baba13b1a854267f  io/opentelemetry/opentelemetry-sdk/1.67.0/opentelemetry-sdk-1.67.0.jar  server/solr-webapp/webapp/WEB-INF/lib  opentelemetry-sdk-1.65.0.jar
+628a4c00db9561ff4c608a650d5e7fd66a1e153ccdf1ba3cdc5ac0b7c6518fea  io/opentelemetry/opentelemetry-sdk-common/1.67.0/opentelemetry-sdk-common-1.67.0.jar  server/solr-webapp/webapp/WEB-INF/lib  opentelemetry-sdk-common-1.65.0.jar
+c157ff10da59a87a57e5236d9f3290792d9b749433be5e5b449a7d1604c320a9  io/opentelemetry/opentelemetry-sdk-metrics/1.67.0/opentelemetry-sdk-metrics-1.67.0.jar  server/solr-webapp/webapp/WEB-INF/lib  opentelemetry-sdk-metrics-1.65.0.jar
+14d9615c8a5dcf471dcbb74902b771dcfa8656b755ac38dce904042289ccd198  io/opentelemetry/opentelemetry-sdk-trace/1.67.0/opentelemetry-sdk-trace-1.67.0.jar  server/solr-webapp/webapp/WEB-INF/lib  opentelemetry-sdk-trace-1.65.0.jar

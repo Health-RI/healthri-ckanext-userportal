@@ -55,6 +55,12 @@ RUN keytool -list -v -cacerts -storepass changeit > /tmp/cacerts.txt \
 # 10.0 image still installs it.
 RUN dpkg --purge gosu && ! command -v gosu
 
+# The base image is rebuilt rarely, so Ubuntu security fixes (curl, wget, perl, shadow, dpkg) trail it.
+# hadolint ignore=DL3005
+RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/*
+
 # Swap each bundled jar for its fixed version (rm fails if Solr's layout changed), then fail the build
 # if any jar of the replaced versions is left
 COPY --from=bundled-libs /libs/ /tmp/bundled-libs/
