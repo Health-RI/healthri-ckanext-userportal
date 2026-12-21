@@ -169,6 +169,21 @@ these from the repository root, in an environment with the extension installed (
 `extract` writes the template, `init` creates a catalogue for a new locale, `update` merges the template into the
 existing catalogues and `compile` builds the `.mo` files CKAN loads.
 
+## Releasing
+
+A release is made by hand: Actions > Release > Run workflow, on the default branch.
+
+1. Choose `bump`: `patch`, `minor` or `major`. The new version is the latest `vX.Y.Z` tag raised by that part; the
+   first release is 1.0.0. Tags of the forks (`upstream/*`) are ignored.
+2. Run it once with `dry_run` ticked. It refuses unless `test-summary` passed on the commit, builds and scans the
+   Solr image, and shows the version and the release commit. It publishes nothing.
+3. Run it again with `dry_run` unticked. It writes the version into `pyproject.toml` on a release commit, pushes
+   `ghcr.io/health-ri/healthri-solr` with the tags `X.Y.Z`, `X.Y` and the commit SHA (with SBOM and provenance),
+   tags the commit `vX.Y.Z` and creates the GitHub release with the generated notes as changelog.
+
+The default branch is not changed: the release commit is reachable from the tag only, and `main` keeps the
+placeholder version `0.0.0`. The tag is pushed last, so a failed scan leaves no tag behind.
+
 ## License
 
 This work is licensed under multiple licenses. Because keeping this section up-to-date is challenging, here is a brief summary as of January 2024:
