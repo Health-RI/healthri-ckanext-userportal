@@ -5,7 +5,7 @@
 scheming_version: 2
 dataset_type: dataset
 about: HealthDCAT-AP schema extended with GDI-specific fields
-about_url: https://github.com/GenomicDataInfrastructure/gdi-userportal-ckan-docker
+about_url: https://github.com/Health-RI/healthri-ckan-docker
 
 form_languages: [en, nl]
 
