@@ -4,7 +4,7 @@
 
 scheming_version: 2
 about: GDI scheming field presets
-about_url: https://github.com/GenomicDataInfrastructure/gdi-userportal-ckanext-gdi-userportal/
+about_url: https://github.com/Health-RI/healthri-ckanext-userportal
 presets:
   - preset_name: datetime_flex
     values:
