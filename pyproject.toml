@@ -1,0 +1,70 @@
+# SPDX-FileCopyrightText: 2024 PNED G.I.E.
+# SPDX-FileContributor: 2026 Stichting Health-RI
+#
+# SPDX-License-Identifier: Apache-2.0
+
+[build-system]
+# setuptools stays: the ckanext namespace (ckanext/__init__.py) needs it.
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ckanext-gdi-userportal"
+# Placeholder: the release workflow stamps the real version (first release 1.0.0) into this line.
+version = "0.0.0"
+description = "Extension for GDI - User Portal Customizations"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+authors = [
+    {name = "Stichting Health-RI", email = "servicedesk@health-ri.nl"},
+    {name = "GenomicDataInfrastructure"}
+]
+keywords = ["ckan", "ckanext"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Programming Language :: Python :: 3.10",
+]
+dependencies = [
+    "python-dateutil==2.9.0.post0",
+    "opentelemetry-api==1.46.1",
+    "opentelemetry-sdk==1.46.1",
+    "opentelemetry-instrumentation==0.67b1",
+    "opentelemetry-instrumentation-flask==0.67b1",
+    "opentelemetry-exporter-otlp-proto-http==1.46.1",
+    "opentelemetry-exporter-otlp-proto-grpc==1.46.1",
+    "ckantoolkit==0.0.7",
+    "boto3==1.45.0",
+    "botocore==1.45.0",
+    "certifi>=2026.10.19",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest-ckan",
+    "pytest-cov",
+]
+
+[project.urls]
+Homepage = "https://github.com/Health-RI/healthri-ckanext-userportal"
+Repository = "https://github.com/Health-RI/healthri-ckanext-userportal"
+Issues = "https://github.com/Health-RI/healthri-ckanext-userportal/issues"
+
+[project.entry-points."ckan.plugins"]
+gdi_userportalharvester = "ckanext.gdi_userportal.harvesters:S3RDFHarvester"
+gdi_userportal = "ckanext.gdi_userportal.plugin:GdiUserPortalPlugin"
+
+[project.entry-points."babel.extractors"]
+ckan = "ckan.lib.extract:extract_ckan"
+
+[tool.setuptools.packages.find]
+# Same packages as the old find_packages(exclude=['contrib', 'docs', 'tests*']), but not the top-level
+# `ckanext` package: the wheel never shipped ckanext/__init__.py (the old setup.py declared the namespace
+# with namespace_packages), so `ckanext` stays an implicit namespace shared with the other extensions.
+include = ["ckanext.*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+# What MANIFEST.in used to add (recursive-include), per package directory.
+"ckanext.gdi_userportal" = ["**/*.html", "**/*.json", "**/*.js", "**/*.less", "**/*.css", "**/*.mo", "**/*.yml", "**/*.yaml"]
+"ckanext.gdi_userportal.migrations.versions" = ["*.csv"]

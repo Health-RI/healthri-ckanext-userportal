@@ -23,7 +23,7 @@ The profiles, the schema and the Solr fields are described in
 
 Developed and tested against CKAN 2.11 with ckanext-scheming, ckanext-fluent, ckanext-harvest,
 ckanext-dataset-series and ckanext-dcat installed; the image of `healthri-ckan-docker` installs them.
-`requirements.txt` lists only the Python packages this extension imports itself.
+The Python dependencies in `pyproject.toml` are only the packages this extension imports itself.
 
 ## Installation
 
@@ -38,7 +38,6 @@ To install ckanext-gdi-userportal:
        git clone https://github.com/Health-RI/healthri-ckanext-userportal.git
        cd healthri-ckanext-userportal
        pip install -e .
-       pip install -r requirements.txt
 
 3. Add `gdi_userportal` to the `ckan.plugins` setting in your CKAN config file (by default
    `/etc/ckan/default/ckan.ini`).
@@ -64,9 +63,9 @@ To install ckanext-gdi-userportal for development, activate your CKAN virtualenv
 
     git clone https://github.com/Health-RI/healthri-ckanext-userportal.git
     cd healthri-ckanext-userportal
-    pip install -e .
-    pip install -r requirements.txt
-    pip install -r dev-requirements.txt
+    pip install -e '.[dev]'
+
+CI installs the same way with [uv](https://docs.astral.sh/uv/): `uv pip install --system -e '.[dev]'`.
 
 Needed services, for a local CKAN:
 
@@ -154,39 +153,21 @@ To run the tests, do:
 The profile pack tests in `ckanext/gdi_userportal/tests/profile_packs` need only PyYAML, SQLAlchemy and pytest; see
 the profile packs README, "Running it".
 
-## Releasing a new version of ckanext-gdi-userportal
+## Translation catalogues
 
-If ckanext-gdi-userportal should be available on PyPI you can follow these steps to publish a new version:
+The message catalogue lives in `ckanext/gdi_userportal/i18n/` (`babel.cfg` says which files are extracted). Run
+these from the repository root, in an environment with the extension installed (Babel comes with CKAN):
 
-1. Update the version number in the `setup.py` file. See the
-   [version specifiers of the Python packaging guide](https://packaging.python.org/en/latest/specifications/version-specifiers/)
-   for how to choose version numbers.
+    pybabel extract -F babel.cfg -k translate -k isPlural -c TRANSLATORS: -w 80 \
+      -o ckanext/gdi_userportal/i18n/ckanext-gdi_userportal.pot .
+    pybabel init -i ckanext/gdi_userportal/i18n/ckanext-gdi_userportal.pot -d ckanext/gdi_userportal/i18n \
+      -D ckanext-gdi_userportal -l <locale>
+    pybabel update -i ckanext/gdi_userportal/i18n/ckanext-gdi_userportal.pot -d ckanext/gdi_userportal/i18n \
+      -D ckanext-gdi_userportal --previous
+    pybabel compile -d ckanext/gdi_userportal/i18n -D ckanext-gdi_userportal --statistics
 
-2. Make sure you have the latest version of necessary packages:
-
-       pip install --upgrade setuptools wheel twine
-
-3. Create a source and binary distributions of the new version:
-
-       python setup.py sdist bdist_wheel && twine check dist/*
-
-   Fix any errors you get.
-
-4. Upload the source distribution to PyPI:
-
-       twine upload dist/*
-
-5. Commit any outstanding changes:
-
-       git commit -a
-       git push
-
-6. Tag the new release of the project on GitHub with the version number from
-   the `setup.py` file. For example if the version number in `setup.py` is
-   1.0.0 then do:
-
-       git tag 1.0.0
-       git push --tags
+`extract` writes the template, `init` creates a catalogue for a new locale, `update` merges the template into the
+existing catalogues and `compile` builds the `.mo` files CKAN loads.
 
 ## License
 
