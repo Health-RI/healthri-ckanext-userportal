@@ -58,42 +58,29 @@ jobs:
           fetch-depth: 0
       - name: Install requirements (common)
         run: |
-          pip install -r requirements.txt
-          pip install -r dev-requirements.txt
-          pip install -e .
+          pip install uv==0.14.0
+          uv pip install --system -e '.[dev]'
       - name: Setup CKAN extensions (harvest, scheming, dcat, dataset-series, fluent)
         run: |
           # Harvest v1.6.1 from GitHub
           git clone https://github.com/ckan/ckanext-harvest
           cd ckanext-harvest
           git checkout tags/v1.6.1
-          pip install -e .
-          pip install -r requirements.txt
+          uv pip install --system -e .
+          uv pip install --system -r requirements.txt
           cd ..
 
           # Scheming release 3.1.0
-          pip install -e 'git+https://github.com/ckan/ckanext-scheming.git@release-3.1.0#egg=ckanext-scheming'
-          if [ -f "${PIP_SRC}/ckanext-scheming/requirements.txt" ]; then
-            pip install -r "${PIP_SRC}/ckanext-scheming/requirements.txt"
-          fi
+          uv pip install --system 'ckanext-scheming @ git+https://github.com/ckan/ckanext-scheming.git@release-3.1.0'
 
-          # DCAT extension maintained by Health-RI. Bump the ref to the v1.0.0 release once it is published.
-          pip install -e 'git+https://github.com/Health-RI/healthri-ckanext-dcat.git@upstream/v2.6.1#egg=ckanext-dcat'
-          if [ -f "${PIP_SRC}/ckanext-dcat/requirements.txt" ]; then
-            pip install -r "${PIP_SRC}/ckanext-dcat/requirements.txt"
-          fi
+          # DCAT extension: Health-RI fork, release v1.0.0. Its requirements come with the package.
+          uv pip install --system 'ckanext-dcat @ git+https://github.com/Health-RI/healthri-ckanext-dcat.git@v1.0.0'
 
           # Dataset series extension
-          pip install -e 'git+https://github.com/ckan/ckanext-dataset-series.git@v0.1.1#egg=ckanext-dataset-series'
-          if [ -f "${PIP_SRC}/ckanext-dataset-series/requirements.txt" ]; then
-            pip install -r "${PIP_SRC}/ckanext-dataset-series/requirements.txt"
-          fi
+          uv pip install --system 'ckanext-dataset-series @ git+https://github.com/ckan/ckanext-dataset-series.git@v0.1.1'
 
           # Fluent extension for multilingual support
-          pip install -e 'git+https://github.com/ckan/ckanext-fluent.git#egg=ckanext-fluent'
-          if [ -f "${PIP_SRC}/ckanext-fluent/requirements.txt" ]; then
-            pip install -r "${PIP_SRC}/ckanext-fluent/requirements.txt"
-          fi
+          uv pip install --system 'ckanext-fluent @ git+https://github.com/ckan/ckanext-fluent.git'
       - name: Setup extension
         run: |
           sed -i -e 's/use = config:.*/use = config:\/srv\/app\/src\/ckan\/test-core.ini/' test.ini
