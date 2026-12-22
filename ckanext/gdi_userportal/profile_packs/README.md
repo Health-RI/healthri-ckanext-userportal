@@ -433,7 +433,8 @@ key of the fields in the schema, not by a list of names in the plugin (`indexing
   name of the field unless it says otherwise; a path with a dot is joined with `_`. Only what is listed is indexed: a
   geometry or a language map is not a useful filter. `derive_fields` makes the Solr field (a multi valued, stored string).
 - `text` says whether the field's values are put in the free text by the indexing. It does, unless the field says
-  `text: false` (for identifiers, links, dates and ids that mean nothing as a search word; one trap: `solr/schema.xml` copies
+  `text: false` (for identifiers, dates and ids that mean nothing as a search word; a URL that is not a term is left out
+  without it, and `solr/schema.xml` no longer copies the URL fields (`urls`) into `text`; one trap: `solr/schema.xml` copies
   every `vocab_*` field into `text` itself, so `text: false` does not hold for a field stored as `vocab_<name>`). The labels of a
   term in every language (CKAN's `term_translation`) are added only for the values of a field that says `translate`, and of the
   subfields that do (also for the `translate` fields of a distribution): a theme, a language, a place. A field without that mark
