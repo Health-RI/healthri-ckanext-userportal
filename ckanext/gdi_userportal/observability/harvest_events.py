@@ -60,16 +60,17 @@ def _job_errors(job_id):
 def _job_counts(job_id):
     from ckan import model
     from ckanext.harvest.model import HarvestGatherError, HarvestObject
+    from sqlalchemy import func
 
     rows = (
-        model.Session.query(HarvestObject.report_status, model.func.count(HarvestObject.id))
+        model.Session.query(HarvestObject.report_status, func.count(HarvestObject.id))
         .filter(HarvestObject.harvest_job_id == job_id)
         .group_by(HarvestObject.report_status)
         .all()
     )
     counts = summarise_counts(rows)
     gather_errors = (
-        model.Session.query(model.func.count(HarvestGatherError.id))
+        model.Session.query(func.count(HarvestGatherError.id))
         .filter(HarvestGatherError.harvest_job_id == job_id)
         .scalar()
     ) or 0
