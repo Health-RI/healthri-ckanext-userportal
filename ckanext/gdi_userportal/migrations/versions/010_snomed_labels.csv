@@ -1,0 +1,57 @@
+term,term_translation,lang_code
+http://snomed.info/id/39607008,Lung structure,en
+http://snomed.info/id/39607008,Long,nl
+http://snomed.info/id/80891009,Heart structure,en
+http://snomed.info/id/80891009,Hart,nl
+http://snomed.info/id/12738006,Brain structure,en
+http://snomed.info/id/12738006,Hersenen,nl
+http://snomed.info/id/64033007,Kidney structure,en
+http://snomed.info/id/64033007,Nier,nl
+http://snomed.info/id/10200004,Liver structure,en
+http://snomed.info/id/10200004,Lever,nl
+http://snomed.info/id/76752008,Breast structure,en
+http://snomed.info/id/76752008,Borst,nl
+http://snomed.info/id/71854001,Colon structure,en
+http://snomed.info/id/71854001,Colon,nl
+http://snomed.info/id/39937001,Skin structure,en
+http://snomed.info/id/39937001,Huid,nl
+http://snomed.info/id/22298006,Myocardial infarction,en
+http://snomed.info/id/22298006,Myocardinfarct,nl
+http://snomed.info/id/73211009,Diabetes mellitus,en
+http://snomed.info/id/73211009,Diabetes mellitus,nl
+http://snomed.info/id/46635009,Diabetes mellitus type 1,en
+http://snomed.info/id/46635009,Diabetes mellitus type 1,nl
+http://snomed.info/id/44054006,Diabetes mellitus type 2,en
+http://snomed.info/id/44054006,Diabetes mellitus type 2,nl
+http://snomed.info/id/840539006,COVID-19,en
+http://snomed.info/id/840539006,COVID-19,nl
+http://snomed.info/id/195967001,Asthma,en
+http://snomed.info/id/195967001,Astma,nl
+http://snomed.info/id/13645005,Chronic obstructive lung disease,en
+http://snomed.info/id/13645005,Chronische obstructieve longziekte,nl
+http://snomed.info/id/49436004,Atrial fibrillation,en
+http://snomed.info/id/49436004,Atriumfibrilleren,nl
+http://snomed.info/id/38341003,Hypertensive disorder,en
+http://snomed.info/id/38341003,Hypertensie,nl
+http://snomed.info/id/230690007,Cerebrovascular accident,en
+http://snomed.info/id/230690007,Cerebrovasculair accident,nl
+http://snomed.info/id/26929004,Alzheimer's disease,en
+http://snomed.info/id/26929004,Ziekte van Alzheimer,nl
+http://snomed.info/id/49049000,Parkinson's disease,en
+http://snomed.info/id/49049000,Ziekte van Parkinson,nl
+http://snomed.info/id/24700007,Multiple sclerosis,en
+http://snomed.info/id/24700007,Multipele sclerose,nl
+http://snomed.info/id/709044004,Chronic kidney disease,en
+http://snomed.info/id/709044004,Chronische nierziekte,nl
+http://snomed.info/id/35489007,Depressive disorder,en
+http://snomed.info/id/35489007,Depressieve stoornis,nl
+http://snomed.info/id/363346000,Malignant neoplastic disease,en
+http://snomed.info/id/363346000,Maligne neoplasma,nl
+http://snomed.info/id/254837009,Malignant tumor of breast,en
+http://snomed.info/id/254837009,Maligne tumor van borst,nl
+http://snomed.info/id/363358000,Malignant tumor of lung,en
+http://snomed.info/id/363358000,Maligne tumor van long,nl
+http://snomed.info/id/363406005,Malignant tumor of colon,en
+http://snomed.info/id/363406005,Maligne tumor van colon,nl
+http://snomed.info/id/399068003,Malignant tumor of prostate,en
+http://snomed.info/id/399068003,Maligne tumor van prostaat,nl
