@@ -695,6 +695,23 @@ def test_the_copy_fields_of_a_deleted_field_go_first(solr):
     ]
 
 
+def test_the_retired_copy_of_the_urls_into_the_free_text_is_deleted_from_an_older_core(solr):
+    wanted = solr.SolrSchema(copy_fields=[("title", "title_ngram")], field_types={"string"})
+    live = solr.SolrSchema(
+        copy_fields=[("title", "title_ngram"), ("urls", "text"), ("operator", "text")], field_types={"string"}
+    )
+
+    commands, problems = solr.plan(wanted, live)
+
+    # Only the retired copy goes: a copy somebody added to the core is not the sync's to delete
+    assert commands == [("delete-copy-field", {"source": "urls", "dest": "text"})] and problems == []
+
+
+def test_the_shipped_schema_does_not_copy_the_urls_into_the_free_text(solr, base):
+    assert ("urls", "text") not in base.copy_fields
+    assert ("url", "urls") in base.copy_fields
+
+
 def test_the_fields_solr_keeps_for_itself_and_the_dynamic_fields_are_never_deleted(solr):
     wanted = solr.SolrSchema(field_types={"string"})
     live = solr.SolrSchema(

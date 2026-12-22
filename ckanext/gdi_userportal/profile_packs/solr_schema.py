@@ -427,6 +427,14 @@ def leftovers(wanted: SolrSchema, live: SolrSchema) -> List[str]:
     return sorted(name for name in live.fields if name not in wanted.fields and not name.startswith("_"))
 
 
+# Copy fields that ``schema.xml`` used to declare. A core made from an older image still has them, and the sync only
+# adds copy fields, so it deletes these (and only these) when ``schema.xml`` no longer declares them.
+RETIRED_COPY_FIELDS: Tuple[Tuple[str, str], ...] = (
+    # The words of URLs in the free text matched datasets by the path of a download link
+    ("urls", "text"),
+)
+
+
 def plan(
     wanted: SolrSchema,
     live: SolrSchema,
@@ -483,6 +491,10 @@ def plan(
     for source, dest in wanted.copy_fields:
         if (source, dest) not in live_copies:
             commands.append(("add-copy-field", {"source": source, "dest": dest}))
+    wanted_copies_now = set(wanted.copy_fields)
+    for source, dest in RETIRED_COPY_FIELDS:
+        if (source, dest) in live_copies and (source, dest) not in wanted_copies_now:
+            commands.append(("delete-copy-field", {"source": source, "dest": dest}))
 
     if remove_leftovers:
         gone = leftovers(known or wanted, live)
