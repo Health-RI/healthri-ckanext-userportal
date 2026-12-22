@@ -44,6 +44,7 @@ from ckanext.gdi_userportal.profile_packs.schema_fields import (
     flatten_paths,
     flattened_solr_fields,
     is_multiple,
+    search_solr_fields,
     solr_options,
     subfields,
 )
@@ -221,6 +222,12 @@ def derive_fields(dataset_fields: Iterable[dict], base: SolrSchema) -> List[dict
             continue
         known.add(name)
         derived.append({"name": name, "type": "string", "indexed": True, "stored": DEFAULT_STORED, "multiValued": True})
+    for name in search_solr_fields(dataset_fields):
+        if name in known or name in base.fields or matching_dynamic_field(name, base.dynamic_fields):
+            continue
+        known.add(name)
+        # tokenised like the free text, so that a word or a typo matches; never shown, so not stored
+        derived.append({"name": name, "type": "text", "indexed": True, "stored": False, "multiValued": True})
     return derived
 
 
@@ -259,7 +266,7 @@ def _flatten_problems(wanted: SolrSchema, dataset_fields: List[dict]) -> List[st
         for path in flatten_paths(field)
         if not _has_subfield(field, path)
     ]
-    for name in flattened_solr_fields(dataset_fields):
+    for name in list(flattened_solr_fields(dataset_fields)) + list(search_solr_fields(dataset_fields)):
         spec = _solr_field(wanted, name)
         if spec is not None and not spec.get("multiValued", False):
             problems.append("the indexing fills the Solr field %s with a list but it is single valued" % name)
@@ -293,7 +300,11 @@ def _list_problems(wanted: SolrSchema, dataset_fields: List[dict]) -> List[str]:
 def _duplicate_problems(base: SolrSchema, dataset_fields: List[dict]) -> List[str]:
     """A dataset field (or a field made of one) that ``schema.xml`` declares as well: the declaration in
     ``schema.xml`` wins, so the ``solr`` key of the field would silently do nothing."""
-    names = [field["field_name"] for field in dataset_fields] + list(flattened_solr_fields(dataset_fields))
+    names = (
+        [field["field_name"] for field in dataset_fields]
+        + list(flattened_solr_fields(dataset_fields))
+        + list(search_solr_fields(dataset_fields))
+    )
     return [
         "%s is declared in solr/schema.xml and made from the dataset schema: remove it from schema.xml "
         "(describe it with the 'solr' key of the field when it is not a plain stored string)" % name

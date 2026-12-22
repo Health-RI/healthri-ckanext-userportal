@@ -1107,3 +1107,33 @@ def test_a_field_that_stops_being_indexed_is_added_over_the_catch_all_without_a_
     assert problems == [] and [command for command, _ in commands] == ["add-field"]
     assert not solr._reindex_needed(commands[0], live)
     assert "full reindex" not in solr.describe(commands[0], live)
+
+
+def test_a_searched_field_is_derived_as_a_tokenised_multi_valued_text_field(solr, base):
+    keywords = {"field_name": "keywords", "preset": "multiple_text", "solr": {"search": True}}
+    publisher = field("publisher", "name", solr={"flatten": ["name"], "search": ["name"]})
+
+    derived = {spec["name"]: spec for spec in solr.derive_fields([keywords, publisher], base)}
+
+    for name in ("search_keywords", "search_publisher"):
+        assert derived[name]["type"] == "text"
+        assert derived[name]["multiValued"] is True
+        assert derived[name]["indexed"] is True
+        assert derived[name]["stored"] is False
+    assert "search_other" not in derived
+
+
+def test_a_field_without_the_search_mark_gets_no_search_field(solr, base):
+    plain = {"field_name": "keywords", "preset": "multiple_text"}
+
+    assert not [name for name in (s["name"] for s in solr.derive_fields([plain], base)) if name.startswith("search_")]
+
+
+def test_a_search_field_that_schema_xml_declares_single_valued_is_reported(solr, base):
+    single = solr.SolrSchema(
+        fields={**base.fields, "search_keywords": spec("search_keywords", type="text", multiValued=False)},
+        field_types=set(base.field_types),
+    )
+    keywords = {"field_name": "keywords", "preset": "multiple_text", "solr": {"search": True}}
+
+    assert any("search_keywords" in problem for problem in solr.check(single, [keywords]))

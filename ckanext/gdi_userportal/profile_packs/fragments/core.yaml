@@ -11,6 +11,7 @@ form_languages: [en, nl]
 
 dataset_fields:
   - field_name: title_translated
+    solr: {search: true}
     label: Title
     preset: fluent_core_translated
     help_text:
@@ -27,6 +28,7 @@ dataset_fields:
     form_placeholder: eg. my-dataset
 
   - field_name: notes_translated
+    solr: {search: true}
     label: Description
     preset: fluent_core_translated
     form_snippet: fluent_markdown.html
@@ -34,6 +36,7 @@ dataset_fields:
     help_text: A free-text account of the dataset.
 
   - field_name: tags_translated
+    solr: {search: true}
     label: Keywords
     preset: fluent_tags
     form_placeholder: eg. economy, mental health, government

@@ -379,6 +379,32 @@ def _field_value(document: dict, name: str) -> Any:
     return document.get(EXTRAS_PREFIX + name) if value in (None, "") else value
 
 
+def _subfield_texts(value: Any, names: List[str]) -> List[str]:
+    """The texts of the named subfields in a value that is a row or a list of rows."""
+    value = _decode(value)
+    if isinstance(value, (list, tuple)):
+        return [text for row in value for text in _subfield_texts(row, names)]
+    if not isinstance(value, Mapping):
+        return []
+    return [text for name in names for text in _texts(value.get(name))]
+
+
+def _search_texts(document: dict, field: Mapping, subfields: List[str]) -> Tuple[List[str], List[str]]:
+    """What goes into the tokenised Solr field of a field that says ``solr: {search: ...}``: ``(texts, terms)``.
+
+    The texts are what the field says, in every language; the terms are the values that name a vocabulary term and
+    get their labels in every language added (as for the free text). With subfields named, only their texts count,
+    and none of them is looked up: the name of a publisher is a name, not a term.
+    """
+    name = field["field_name"]
+    if not subfields:
+        return _field_texts(document, name), _term_texts(_field_value(document, name), field)
+    texts = _subfield_texts(_field_value(document, name), subfields)
+    for subfield in subfields:
+        texts.extend(_texts(document.get("%s%s__%s" % (EXTRAS_PREFIX, name, subfield))))
+    return texts, []
+
+
 def _lookupable(text: str) -> bool:
     """Whether a text can be a term that has a label: a URI or a code, not a sentence."""
     return len(text) <= _MAX_TERM_LENGTH and not any(char.isspace() for char in text)
@@ -406,11 +432,15 @@ def free_text_all(
     """
     texts: List[str] = []
     terms: List[str] = []
+    searched: List[Tuple[str, List[str], List[str]]] = []
     for field in _named(fields):
         name = field["field_name"]
         if schema_fields.solr_options(field).get("text") is not False:
             texts.extend(_field_texts(document, name))
             terms.extend(_term_texts(_field_value(document, name), field))
+        wanted = schema_fields.search_subfields(field)
+        if wanted is not None:
+            searched.append((schema_fields.search_solr_field(field),) + _search_texts(document, field, wanted))
         _drop_json_copies(document, name)
 
     skipped = {
@@ -425,12 +455,21 @@ def free_text_all(
         for text in _term_texts(document.get(RESOURCE_EXTRAS_PREFIX + field["field_name"]), field)
     ]
 
-    to_look_up = [text for text in dict.fromkeys(terms + resource_terms) if _lookupable(text)]
+    searched_terms = [term for _, _, field_terms in searched for term in field_terms]
+    to_look_up = [text for text in dict.fromkeys(terms + resource_terms + searched_terms) if _lookupable(text)]
     labels = translate(to_look_up) if translate and to_look_up else {}
 
     found = list(texts)
     for text in terms + resource_terms:
         found.extend(labels.get(text, []))
+
+    for solr_field, field_texts, field_terms in searched:
+        values = list(field_texts)
+        for term in field_terms:
+            values.extend(labels.get(term, []))
+        values = list(dict.fromkeys(value for value in values if value))
+        if values:
+            document[solr_field] = values
 
     existing = document.get(FREE_TEXT_FIELD) or []
     existing = [existing] if isinstance(existing, str) else list(existing)

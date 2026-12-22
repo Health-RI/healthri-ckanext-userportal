@@ -111,6 +111,41 @@ def flattened_solr_fields(fields: Iterable[Mapping]) -> List[str]:
     ]
 
 
+SEARCH_FIELD_PREFIX = "search_"
+
+
+def search_subfields(field: Mapping) -> List[str] | None:
+    """``solr: {search: true}`` or ``solr: {search: [name]}``: the field also gets a tokenised Solr field of its own.
+
+    The free-text field holds every searched property at one weight. A property that should weigh more has a text
+    field of its own (``search_<field>``), which the discovery service can give a weight of its own in the search.
+    ``None`` when the field is not marked; ``[]`` for ``true`` (every text in the field); otherwise the names of the
+    subfields whose texts count (the name of a publisher, not its e-mail address or URL).
+    """
+    value = solr_options(field).get("search")
+    if value is True:
+        return []
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, (list, tuple)) and value:
+        return [str(name) for name in value]
+    return None
+
+
+def search_solr_field(field: Mapping) -> str:
+    """The name of the tokenised Solr field of a field that says ``solr: {search: ...}``."""
+    return SEARCH_FIELD_PREFIX + str(field.get("field_name") or "")
+
+
+def search_solr_fields(fields: Iterable[Mapping]) -> List[str]:
+    """The tokenised Solr fields the indexing fills for the fields that say ``solr: {search: ...}``."""
+    return [
+        search_solr_field(field)
+        for field in fields or []
+        if isinstance(field, Mapping) and search_subfields(field) is not None
+    ]
+
+
 def translate_options(field: Mapping) -> dict | None:
     """The ``translate`` key of a field: None when the field is not translated, otherwise its options (``{}`` for ``true``).
 

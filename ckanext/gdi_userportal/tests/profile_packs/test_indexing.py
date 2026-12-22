@@ -674,3 +674,101 @@ def test_a_text_that_starts_like_a_list_but_is_not_json_is_one_value():
     assert indexing.flatten({"contact": {"name": "Desk", "url": "[not-json"}}, contact())["contact_point_url"] == [
         "[not-json"
     ]
+
+
+# solr: {search: ...}: a tokenised Solr field of its own, so that the discovery service can give a property a weight
+
+
+def searched(name, search=True, **attributes):
+    return multiple(name, solr={"search": search}, **attributes)
+
+
+def test_a_searched_field_gets_a_tokenised_field_of_its_own_next_to_the_free_text():
+    document = {"keywords": ["covid", "heart"], "other": ["x"]}
+
+    indexing.free_text_all(document, [searched("keywords"), multiple("other")])
+
+    assert document["search_keywords"] == ["covid", "heart"]
+    assert document["text"] == ["covid", "heart", "x"]
+    assert "search_other" not in document
+
+
+def test_a_searched_field_holds_the_labels_of_its_terms_in_every_language():
+    document = {"health_condition": ["http://snomed.info/id/22298006"]}
+    field_ = searched("health_condition", translate=True)
+
+    def labels_for(terms):
+        return {"http://snomed.info/id/22298006": ["Myocardial infarction", "Hartinfarct"]}
+
+    indexing.free_text_all(document, [field_], translate=labels_for)
+
+    assert document["search_health_condition"] == [
+        "http://snomed.info/id/22298006",
+        "Myocardial infarction",
+        "Hartinfarct",
+    ]
+
+
+def test_a_term_without_a_label_is_searched_by_its_value_only():
+    document = {"health_condition": ["http://snomed.info/id/22298006"]}
+
+    indexing.free_text_all(document, [searched("health_condition", translate=True)], translate=lambda terms: {})
+
+    assert document["search_health_condition"] == ["http://snomed.info/id/22298006"]
+
+
+def test_a_searched_field_that_is_not_translated_is_not_looked_up():
+    asked = []
+
+    def labels_for(terms):
+        asked.append(terms)
+        return {}
+
+    indexing.free_text_all({"keywords": ["covid"]}, [searched("keywords")], translate=labels_for)
+
+    assert asked == []
+
+
+def test_a_searched_text_per_language_gives_every_language():
+    document = {"title_translated": {"en": "Heart study", "nl": "Hartonderzoek"}}
+
+    indexing.free_text_all(document, [{"field_name": "title_translated", "preset": "fluent_core_translated", "solr": {"search": True}}])
+
+    assert sorted(document["search_title_translated"]) == ["Hartonderzoek", "Heart study"]
+
+
+def test_only_the_named_subfields_of_a_searched_repeating_field_count():
+    publisher = field("publisher", "name", "email", "url", solr={"flatten": ["name", "email"], "search": ["name"]})
+    document = {
+        "publisher": [{"name": "LUMC", "email": "info@example.org", "url": "https://example.org"}, {"name": "Radboudumc"}]
+    }
+
+    indexing.free_text_all(document, [publisher])
+
+    assert document["search_publisher"] == ["LUMC", "Radboudumc"]
+
+
+def test_the_subfields_of_a_searched_field_are_read_from_their_extras_form_too():
+    publisher = field("publisher", "name", "email", solr={"search": ["name"]})
+    document = {"extras_publisher__name": "LUMC", "extras_publisher__email": "info@example.org"}
+
+    indexing.free_text_all(document, [publisher])
+
+    assert document["search_publisher"] == ["LUMC"]
+
+
+def test_a_searched_field_without_a_value_gets_no_field():
+    document = {"keywords": []}
+
+    indexing.free_text_all(document, [searched("keywords")])
+
+    assert "search_keywords" not in document
+
+
+def test_a_field_that_is_kept_out_of_the_free_text_can_still_be_searched_on_its_own():
+    document = {"notes_extra": ["only here"]}
+
+    indexing.free_text_all(document, [multiple("notes_extra", solr={"text": False, "search": True})])
+
+    assert "text" not in document
+    assert document["search_notes_extra"] == ["only here"]

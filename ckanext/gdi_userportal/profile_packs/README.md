@@ -423,6 +423,10 @@ key of the fields in the schema, not by a list of names in the plugin (`indexing
   solr: {multiple: false}                 # the first value; for a field CKAN itself defines as one value
 - field_name: theme
   solr: {canonical_prefix: "http://publications.europa.eu/resource/authority/data-theme/"}
+- field_name: has_topic
+  solr: {search: true}                    # also a tokenised search_has_topic field, so that it can have its own weight
+- field_name: publisher
+  solr: {flatten: [name, email], search: [name]}   # search_publisher holds the names only
 ```
 
 - `flatten` lists the subfields of a repeating field that get a Solr field each, `<prefix>_<subfield>`. `prefix` is the
@@ -445,6 +449,15 @@ key of the fields in the schema, not by a list of names in the plugin (`indexing
   although the scheming field is a list, as for the landing page of `healthdcat_r8` (`url` is a CKAN core field). The first
   value is kept. `multiple: true` says the opposite for a field that is one value in a profile and a list in another, so
   that its Solr field is the same in every profile (`dcat_type`).
+- `search` gives the field a tokenised Solr field of its own, `search_<field>` (a multi valued `text` field, not stored;
+  `derive_fields` makes it). The free text holds every searched property at one weight; a property that should count
+  more is put here as well, and the discovery service gives the fields a weight in its `qf` (`SEARCH_QUERY_FIELDS`, the
+  discovery service's README). `search: true` indexes every text of the field in every language and, for a field that says
+  `translate`, the labels of its terms in every language too (so `Hartinfarct` finds a dataset that holds
+  `http://snomed.info/id/22298006`, once that term has a label). `search: [name]` indexes only the named subfields (the
+  name of a publisher, not its e-mail address or URL) and looks nothing up. A field with `text: false` can still be
+  searched this way. The labels come from CKAN's `term_translation` table: the migrations fill it for the value lists
+  of the models, and `ckan gdi-userportal translations import <file.csv>` for terms that have none (below).
 - `canonical_prefix` is the URI prefix a field is indexed with: a value that starts with the same prefix in the other
   scheme (`https://publications.europa.eu/...` for the `http` one above) is indexed with the prefix given, and doubles
   go. So one theme is one filter value, whichever form a source used. Other values are not touched.

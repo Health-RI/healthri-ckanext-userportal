@@ -43,6 +43,7 @@ dataset_fields:
     help_text: A secondary identifier of the dataset (adms:identifier), with the agency that issued it.
 
   - field_name: has_topic
+    solr: {search: true}
     translate: true
     label: Domain of the data
     preset: multiple_text
@@ -70,6 +71,7 @@ dataset_fields:
     help_text: The data domain or domains of the dataset (edam:has_topic), from the EDAM topics of the Health-RI value list. Any IRI is accepted.
 
   - field_name: measurement_technique
+    solr: {search: true}
     translate: true
     label: Measurement technique
     preset: multiple_text
@@ -133,6 +135,7 @@ dataset_fields:
     help_text: The technique, method or technology used to generate the data (schema:measurementTechnique), from the Health-RI value list. Any IRI is accepted.
 
   - field_name: health_condition_of_interest
+    solr: {search: true}
     translate: true
     label: Health condition of interest
     preset: multiple_text
@@ -140,6 +143,7 @@ dataset_fields:
     help_text: A SNOMED CT, ICD-10, ICD-11 or ORPHAcode concept for a disease, disorder or other clinical condition the dataset concerns as a whole (hri:healthConditionOfInterest).
 
   - field_name: anatomical_location_covered
+    solr: {search: true}
     translate: true
     label: Anatomical location covered
     preset: multiple_text

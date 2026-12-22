@@ -179,7 +179,11 @@ def _comparable(record, document):
     kept = {
         key: value
         for key, value in document.items()
-        if key not in repeating and key != "text" and value not in (None, "", [], {})
+        if key not in repeating
+        and key != "text"
+        # the tokenised search_<field> fields are new (recorded main has none); test_indexing.py tests them
+        and not key.startswith(schema_fields.SEARCH_FIELD_PREFIX)
+        and value not in (None, "", [], {})
     }
     return _canonical(kept)
 

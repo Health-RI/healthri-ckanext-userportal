@@ -5,7 +5,7 @@
 dataset_fields:
   - field_name: publisher
     agent: true
-    solr: {flatten: [name, uri, email, url, type]}
+    solr: {flatten: [name, uri, email, url, type], search: [name]}
     label: Publisher
     repeating_label: Publisher
     repeating_once: true
