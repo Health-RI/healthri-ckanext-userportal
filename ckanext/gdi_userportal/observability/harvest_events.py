@@ -163,10 +163,17 @@ def harvest_job_abort(next_action, context, data_dict):
     try:
         from ckanext.harvest.model import HarvestGatherError
 
+        # A column query, not HarvestJob.get: the job object of this session can still say Running after the action
+        # has committed the change, and the abort would then be logged nowhere.
+        statuses = dict(
+            model.Session.query(HarvestJob.id, HarvestJob.status).filter(HarvestJob.id.in_(open_before)).all()
+        )
         for job_id in open_before:
-            job = HarvestJob.get(job_id)
-            if job is None or job.status != "Finished":
+            if statuses.get(job_id) != "Finished":
                 continue  # not the job that was aborted
+            job = HarvestJob.get(job_id)
+            if job is None:
+                continue
             HarvestGatherError(message=ABORT_MESSAGE, job=job).save()
             counts = _job_counts(job_id)
             status = job_status(counts, aborted=True)
