@@ -68,7 +68,8 @@ def _agent_rows(node: Any, path: List[str]) -> Iterable[Mapping]:
 
 def labels_of_names(document: Mapping, fields: Iterable[Mapping]) -> List[dict]:
     """The rows ``{term, term_translation, lang_code}`` that show the name of every agent of a dataset in each language
-    it is written in: the term is the name the filter uses, the label the text of that language, when it differs."""
+    it is written in: the term is the name the filter uses, the label the text of that language. A language whose text
+    is the name itself gets a row too: without it a request in that language would fall back on another language."""
     rows: Dict[tuple, dict] = {}
     for path, field in schema_fields.walk(fields):
         if not schema_fields.is_agent(field):
@@ -78,6 +79,5 @@ def labels_of_names(document: Mapping, fields: Iterable[Mapping]) -> List[dict]:
             if not name:
                 continue
             for language, text in texts_per_language(agent.get("name_translated")).items():
-                if text != name:
-                    rows[(name, language)] = {"term": name, "term_translation": text, "lang_code": language}
+                rows[(name, language)] = {"term": name, "term_translation": text, "lang_code": language}
     return list(rows.values())

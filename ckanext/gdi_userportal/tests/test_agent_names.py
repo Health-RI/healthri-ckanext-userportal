@@ -68,6 +68,8 @@ def test_the_other_languages_are_stored_as_labels_of_the_name():
 
     assert {(r["term"], r["lang_code"], r["term_translation"]) for r in rows} == {
         ("Erasmus MC", "en", "Erasmus Medical Center"),
+        ("Erasmus MC", "nl", "Erasmus MC"),  # the language of the name has a row too: no fallback on another language
+        ("Funder", "en", "Funder"),
         ("Funder", "nl", "Financier"),
     }
 
