@@ -61,6 +61,38 @@ def migrate(target, force):
         raise click.Abort()
 
 
+@translations.command("import")
+@click.argument("csv_file", type=click.Path(exists=True, dir_okay=False))
+@click.option("--dry-run", is_flag=True, help="Check the file and say what would be written, write nothing")
+def import_translations(csv_file, dry_run):
+    """Add or update the labels of terms from a CSV file (term,term_translation,lang_code).
+
+    The labels of terms that have none, such as SNOMED CT concepts, come from a file somebody maintains: one row per
+    term and language. An existing label of the same term and language is replaced, nothing is deleted. The labels
+    reach the search when the datasets are indexed again (ckan search-index rebuild).
+    """
+    from ckanext.gdi_userportal.migrations.versions.term_translation_helpers import (
+        bulk_insert_translations,
+        read_csv,
+    )
+
+    rows, problems = read_csv(csv_file)
+    if problems:
+        click.echo(click.style("The file has problems, nothing was written:", fg="red"))
+        for problem in problems:
+            click.echo(f"  - {problem}")
+        raise click.exceptions.Exit(1)
+
+    terms = len({term for term, _, _ in rows})
+    languages = ", ".join(sorted({lang for _, _, lang in rows})) or "-"
+    if dry_run:
+        click.echo(f"Dry run: {len(rows)} label(s) for {terms} term(s) in {languages} would be written.")
+        return
+    count = bulk_insert_translations(rows)
+    click.echo(click.style(f"Wrote {count} label(s) for {terms} term(s) in {languages}.", fg="green"))
+    click.echo("Run `ckan search-index rebuild` so that the datasets are found by the new labels.")
+
+
 @translations.command("status")
 @click.option("--json", "as_json", is_flag=True, help="Output as JSON")
 def status(as_json):

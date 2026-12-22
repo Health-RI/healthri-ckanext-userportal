@@ -132,6 +132,31 @@ docker exec <ckan-container> ckan gdi-userportal translations status
 docker exec <ckan-container> ckan gdi-userportal translations migrate
 ```
 
+### Labels for terms that have none (CSV import)
+
+Some terms come without a label in any vocabulary we ship: SNOMED CT concepts such as `http://snomed.info/id/22298006`
+(health condition of interest, anatomical location covered) have no open service to ask for one. Their labels are kept
+in a CSV file somebody maintains, one row per term and language, with the same columns as the migrations:
+
+```csv
+term,term_translation,lang_code
+http://snomed.info/id/22298006,Myocardial infarction,en
+http://snomed.info/id/22298006,Hartinfarct,nl
+```
+
+```bash
+# Check the file and see what would be written
+docker exec -i <ckan-container> sh -c 'cat > /tmp/labels.csv' < labels.csv
+docker exec <ckan-container> ckan gdi-userportal translations import /tmp/labels.csv --dry-run
+# Write it (an existing label of the same term and language is replaced, nothing is deleted)
+docker exec <ckan-container> ckan gdi-userportal translations import /tmp/labels.csv
+# Make the datasets findable by the new labels
+docker exec <ckan-container> ckan search-index rebuild
+```
+
+The labels are shown in the API (`{value, label}`) and indexed in every language, so a dataset is found by the English and
+by the Dutch word whatever the language of the request.
+
 ## Search indexing
 
 The Solr fields of a dataset and the free-text field are derived from the dataset schema and the `solr` keys of its
