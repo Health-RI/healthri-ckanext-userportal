@@ -183,6 +183,7 @@ class GdiUserPortalPlugin(plugins.SingletonPlugin):
             # the harvest job events (ckanext-harvest is not changed: these chain its actions)
             "harvest_send_job_to_gather_queue": harvest_events.harvest_send_job_to_gather_queue,
             "harvest_jobs_run": harvest_events.harvest_jobs_run,
+            "harvest_job_abort": harvest_events.harvest_job_abort,
         }
 
     def get_helpers(self):
