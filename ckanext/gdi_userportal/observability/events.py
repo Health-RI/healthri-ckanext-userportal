@@ -21,10 +21,18 @@ TRUNCATED_SUFFIX = "...[truncated]"
 log = logging.getLogger(__name__)
 
 
+MAX_LIST_ITEMS = 5
+
+
 def clean_value(value):
-    """A scalar that is safe to log: numbers and booleans as they are, everything else as a redacted, bounded string."""
+    """
+    A value that is safe to log: numbers and booleans as they are, a list as a short list of such values, everything
+    else as a redacted, bounded string.
+    """
     if value is None or isinstance(value, (bool, int, float)):
         return value
+    if isinstance(value, (list, tuple)):
+        return [clean_value(item) for item in value[:MAX_LIST_ITEMS]]
     text = redact_text(value if isinstance(value, str) else str(value))
     if len(text) > MAX_VALUE_LENGTH:
         text = text[:MAX_VALUE_LENGTH] + TRUNCATED_SUFFIX

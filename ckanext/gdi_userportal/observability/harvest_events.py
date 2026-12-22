@@ -24,7 +24,7 @@ import logging
 from ckan.plugins import toolkit
 
 from ckanext.gdi_userportal.observability.events import error_text, log_event
-from ckanext.gdi_userportal.observability.harvest_counts import job_status, summarise_counts
+from ckanext.gdi_userportal.observability.harvest_counts import error_sample, job_status, summarise_counts
 
 log = logging.getLogger(__name__)
 ABORT_MESSAGE = "Aborted by an operator"
@@ -34,6 +34,27 @@ def _source_fields(source):
     if source is None:
         return {}
     return {"source_id": source.id, "source_title": source.title, "source_type": source.type}
+
+
+def _job_errors(job_id):
+    """(objects with an error, the error messages: gather errors first, then object errors)."""
+    from ckan import model
+    from ckanext.harvest.model import HarvestGatherError, HarvestObject, HarvestObjectError
+
+    gather = [
+        row[0]
+        for row in model.Session.query(HarvestGatherError.message)
+        .filter(HarvestGatherError.harvest_job_id == job_id)
+        .all()
+    ]
+    rows = (
+        model.Session.query(HarvestObjectError.object_id, HarvestObjectError.message)
+        .join(HarvestObject, HarvestObjectError.object_id == HarvestObject.id)
+        .filter(HarvestObject.harvest_job_id == job_id)
+        .all()
+    )
+    objects = {row[0] for row in rows}
+    return len(objects), gather, [row[1] for row in rows]
 
 
 def _job_counts(job_id):
@@ -53,7 +74,10 @@ def _job_counts(job_id):
         .scalar()
     ) or 0
     counts["gather_errors"] = int(gather_errors)
-    counts["errors"] = counts["errored"] + counts["gather_errors"]
+    objects_with_errors, gather_messages, object_messages = _job_errors(job_id)
+    # errors: the objects that were imported without a value or not at all (their messages are in error_sample)
+    counts["errors"] = objects_with_errors
+    counts["error_sample"] = error_sample(gather_messages + object_messages)
     return counts
 
 

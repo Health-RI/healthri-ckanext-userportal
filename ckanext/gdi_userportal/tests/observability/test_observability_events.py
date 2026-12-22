@@ -132,3 +132,18 @@ def test_application_line_is_short_and_capped():
     assert set(data) == {"timestamp", "level", "logger", "msg", "exc"}
     assert len(data["exc"]) <= 1520
     assert "\n" not in line  # one line
+
+
+def test_an_error_sample_is_a_short_list_of_capped_messages(stream):
+    from ckanext.gdi_userportal.observability.harvest_counts import error_sample
+
+    messages = ["Import stage failed: %s" % ("x" * 400)] + ["dataset | property p | reason password=%s" % CANARY] * 7
+    sample = error_sample(messages)
+    assert len(sample) == 5
+    assert all(len(item) <= 200 for item in sample)
+    assert CANARY not in " ".join(sample)
+
+    log_event("harvest.job.finish", status="ok", error_sample=sample)
+    (line,) = _lines(stream)
+    assert isinstance(line["error_sample"], list) and len(line["error_sample"]) == 5
+    assert CANARY not in stream.getvalue()

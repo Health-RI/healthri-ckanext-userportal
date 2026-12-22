@@ -4,6 +4,11 @@
 
 """The counts of a harvest job, from the ``report_status`` of its objects (no CKAN import: testable on the host)."""
 
+from ckanext.gdi_userportal.observability.redaction import redact_text
+
+MAX_SAMPLE = 5
+MAX_SAMPLE_LENGTH = 200
+
 COUNT_KEYS = {
     "added": "added",
     "updated": "updated",
@@ -34,3 +39,12 @@ def job_status(counts, aborted=False):
     if counts.get("gather_errors", 0) > 0:
         return "failed"
     return "ok"
+
+
+def error_sample(messages, limit=MAX_SAMPLE, length=MAX_SAMPLE_LENGTH):
+    """The first ``limit`` error messages of a job, redacted and cut to ``length`` characters each."""
+    sample = []
+    for message in messages[:limit]:
+        text = redact_text(" ".join(str(message).split()))
+        sample.append(text if len(text) <= length else text[: length - 3] + "...")
+    return sample
