@@ -280,7 +280,8 @@ def install_request_logging(app):
         if request.path.startswith("/api/"):
             fields["action"] = action_name(request.path)
         if status >= 500:
-            fields["error"] = getattr(g, "gdi_error", None)
+            # CKAN's action view catches its own exceptions and answers with the error as JSON: Flask never sees them
+            fields["error"] = getattr(g, "gdi_error", None) or (api_error(response) if response is not None else None)
         elif status >= 400:
             fields["error"] = api_error(response) if response is not None else None
         fields.update(query_text_fields(_query_text(request)))

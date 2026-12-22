@@ -78,6 +78,11 @@ def make_app(monkeypatch, **env):
     def boom():
         raise RuntimeError("failed with password=%s" % CANARY)
 
+    @app.route("/api/3/action/broken")
+    def broken():
+        # CKAN's action view answers its own exceptions as a JSON error: no exception reaches Flask
+        return {"success": False, "error": {"__type": "Internal Server Error", "message": "query failed"}}, 500
+
     @app.route("/api/3/action/denied", methods=["POST"])
     def denied():
         from flask import jsonify
@@ -332,6 +337,14 @@ def test_5xx_line_carries_the_cause(monkeypatch, buffer):
     assert line["error"].startswith("RuntimeError: ")
     assert len(line["error"]) <= 210
     assert CANARY not in line["error"]
+
+
+def test_5xx_answer_of_an_action_carries_its_error_from_the_body(monkeypatch, buffer):
+    make_app(monkeypatch).test_client().get("/api/3/action/broken")
+    (line,) = _records(buffer)
+    assert line["status"] == 500
+    assert line["action"] == "broken"
+    assert line["error"] == "Internal Server Error: query failed"
 
 
 def test_api_403_line_has_the_action_and_the_cause(monkeypatch, buffer):
