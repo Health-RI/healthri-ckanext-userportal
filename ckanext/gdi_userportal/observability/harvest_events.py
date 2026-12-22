@@ -48,8 +48,8 @@ def _job_errors(job_id):
         .all()
     ]
     rows = (
-        model.Session.query(HarvestObjectError.object_id, HarvestObjectError.message)
-        .join(HarvestObject, HarvestObjectError.object_id == HarvestObject.id)
+        model.Session.query(HarvestObjectError.harvest_object_id, HarvestObjectError.message)
+        .join(HarvestObject, HarvestObjectError.harvest_object_id == HarvestObject.id)
         .filter(HarvestObject.harvest_job_id == job_id)
         .all()
     )
