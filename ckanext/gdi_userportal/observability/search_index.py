@@ -40,6 +40,13 @@ def _package_ids(only_missing):
     return package_ids
 
 
+def _is_indexed(package_id):
+    from ckan import model
+    from ckan.lib.search import query_for
+
+    return query_for(model.Package).run({"q": 'id:"%s"' % package_id, "rows": 0})["count"] > 0
+
+
 def rebuild(package_id=None, only_missing=False, clear=False):
     """
     Rebuild the index of one dataset (``package_id``) or of all datasets. Returns the counts that the
@@ -55,10 +62,13 @@ def rebuild(package_id=None, only_missing=False, clear=False):
     try:
         index = index_for(model.Package)
         if package_id:
-            package_dict = logic.get_action("package_show")(dict(REBUILD_CONTEXT), {"id": package_id})
-            index.remove_dict(package_dict)
-            index.insert_dict(package_dict)
-            indexed = 1
+            if only_missing and _is_indexed(package_id):
+                pass  # the dataset is in the index already: nothing to rebuild
+            else:
+                package_dict = logic.get_action("package_show")(dict(REBUILD_CONTEXT), {"id": package_id})
+                index.remove_dict(package_dict)
+                index.insert_dict(package_dict)
+                indexed = 1
         else:
             if clear and not only_missing:
                 index.clear()
