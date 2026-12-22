@@ -46,6 +46,9 @@ from ckanext.gdi_userportal.logic.auth.get import (
 )
 from ckanext.gdi_userportal import profile_visibility
 from ckanext.gdi_userportal.validation import gdi_hex_binary, scheming_isodatetime_flex
+from ckanext.gdi_userportal.observability import harvest_events
+from ckanext.gdi_userportal.observability.request_log import install_request_logging
+from ckanext.gdi_userportal.observability.setup import configure_logging
 
 from opentelemetry import metrics
 from opentelemetry.sdk.metrics import MeterProvider
@@ -84,7 +87,9 @@ SOLR_DATETIME_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
 
 
 def setup_opentelemetry():
-    resource = Resource(attributes={SERVICE_NAME: "ckan"})
+    # Resource.create reads OTEL_SERVICE_NAME and OTEL_RESOURCE_ATTRIBUTES (deployment.environment, service.version),
+    # so the deployment names the service; "catalog-ckan" is the default.
+    resource = Resource.create({SERVICE_NAME: os.getenv("OTEL_SERVICE_NAME") or "catalog-ckan"})
 
     traceProvider = TracerProvider(resource=resource)
     processor = BatchSpanProcessor(OTLPSpanExporter())
@@ -172,6 +177,9 @@ class GdiUserPortalPlugin(plugins.SingletonPlugin):
             "package_update": blank_values_action.package_update,
             "package_autocomplete": package_autocomplete,
             "package_list": package_list,
+            # the harvest job events (ckanext-harvest is not changed: these chain its actions)
+            "harvest_send_job_to_gather_queue": harvest_events.harvest_send_job_to_gather_queue,
+            "harvest_jobs_run": harvest_events.harvest_jobs_run,
         }
 
     def get_helpers(self):
@@ -542,6 +550,7 @@ class GdiUserPortalPlugin(plugins.SingletonPlugin):
     # IConfigurable
     def configure(self, config):
         setup_opentelemetry()
+        configure_logging()
         if not profile_visibility.option_is_set(config.get(profile_visibility.ENABLED_PROFILES_OPTION)):
             log.warning(
                 "%s is not set: only the default profile is treated as enabled, so the datasets of harvest "
@@ -552,6 +561,7 @@ class GdiUserPortalPlugin(plugins.SingletonPlugin):
     # IMiddleware
     def make_middleware(self, app, config):
         FlaskInstrumentor().instrument_app(app)
+        install_request_logging(app)
         return app
 
     # IClick
