@@ -47,6 +47,7 @@ from ckanext.gdi_userportal.logic.auth.get import (
 from ckanext.gdi_userportal import profile_visibility
 from ckanext.gdi_userportal.validation import gdi_hex_binary, scheming_isodatetime_flex
 from ckanext.gdi_userportal.observability import harvest_events
+from ckanext.gdi_userportal.observability.otel import ClientAddressScrubber
 from ckanext.gdi_userportal.observability.request_log import install_request_logging
 from ckanext.gdi_userportal.observability.setup import configure_logging
 
@@ -92,6 +93,8 @@ def setup_opentelemetry():
     resource = Resource.create({SERVICE_NAME: os.getenv("OTEL_SERVICE_NAME") or "catalog-ckan"})
 
     traceProvider = TracerProvider(resource=resource)
+    # Before the exporter: no client address leaves the process (observability/otel.py)
+    traceProvider.add_span_processor(ClientAddressScrubber())
     processor = BatchSpanProcessor(OTLPSpanExporter())
     traceProvider.add_span_processor(processor)
     trace.set_tracer_provider(traceProvider)
