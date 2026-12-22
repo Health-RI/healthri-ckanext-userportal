@@ -12,12 +12,14 @@
 
 dataset_fields:
   - field_name: alternative_title
+    solr: {search: true}
     label: Alternative title
     preset: fluent_text
     display_snippet: all_languages.html
     help_text: Another name by which the dataset is known (dct:alternative), one per language.
 
   - field_name: provenance
+    solr: {search: [label_translated]}
     label: Provenance
     repeating_label: Provenance statement
     repeating_subfields:

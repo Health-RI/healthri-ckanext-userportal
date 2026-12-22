@@ -52,6 +52,17 @@ redefines:
   - dataset_fields.qualified_relation
   - dataset_fields.was_generated_by
   - dataset_fields.retention_period
+  - dataset_fields.code_values
+  - dataset_fields.coding_system
+  - dataset_fields.health_theme
+  - dataset_fields.identifier
+  - dataset_fields.publisher
+  - dataset_fields.creator
+  - dataset_fields.contact
+  - dataset_fields.qualified_attribution
+  - dataset_fields.in_series
+  - dataset_fields.applicable_legislation
+  - dataset_fields.spatial_coverage
   - resource_fields.rights
   - resource_fields.access_services
   - resource_fields.retention_period
@@ -69,6 +80,42 @@ overrides:
     validators: ignore_missing scheming_multiple_text
     help_text: The type of the dataset (dct:type). One or more.
     solr: {multiple: false, all_values: vocab_dcat_type, text: false}
+  # What can be searched (the property list of the model 2.1.0): one tokenised search_<field> Solr field per property, with
+  # the weight the discovery service gives it. The subfields of an agent that count are its names (the name and its
+  # translations) and its identifier; the type of the publisher is a term, so its labels count too.
+  dataset_fields.code_values:
+    solr: {search: true}
+  dataset_fields.coding_system:
+    solr: {search: true}
+  dataset_fields.health_theme:
+    solr: {search: true}
+  dataset_fields.identifier:
+    solr: {search: true}
+  dataset_fields.publisher:
+    solr: {flatten: [name, uri, email, url, type, identifier, country], search: [name, name_translated, type, identifier]}
+  dataset_fields.creator:
+    solr: {flatten: [name, uri, email, url, type, identifier, country], search: [name, name_translated, identifier]}
+  dataset_fields.contact:
+    solr: {prefix: contact_point, flatten: [uri, name, email, identifier, url], search: [name, name_translated, identifier]}
+  dataset_fields.qualified_attribution:
+    solr: {prefix: vocab_qualified_attribution, flatten: [role, agent.name], search: [agent.name, agent.name_translated, agent.identifier]}
+  # search_in_series holds the titles of the series; the plugin fills it (before_dataset_index), the mark only declares the field.
+  dataset_fields.in_series:
+    solr: {decode: false, text: false, search: true}
+  # The applicable legislation is a filter of the model 2.1.0, so it is indexed (gdi_current does not: it only shows it).
+  dataset_fields.applicable_legislation:
+    solr: {index: true}
+  # The geographical coverage (dct:spatial, 0..*) is an IRI in the model, not a location with a geometry: a place of the
+  # EU Publications Office lists (continent, country, place), GeoNames or the CBS vocabularies. The label of the IRI is
+  # looked up when the dataset is saved or harvested (see "Labels of places" in profile_packs/README.md).
+  dataset_fields.spatial_coverage:
+    label: Geographical coverage
+    repeating_subfields:
+      - field_name: uri
+        translate: true
+        label: Place
+        help_text: IRI of the place, from publications.europa.eu/resource/authority/continent, country or place, from sws.geonames.org or from vocabs.cbs.nl.
+    help_text: The geographical area that the dataset covers (dct:spatial). One or more places, each an IRI.
   # At most one retention period, on the dataset and on a distribution.
   dataset_fields.retention_period:
     repeating_once: true

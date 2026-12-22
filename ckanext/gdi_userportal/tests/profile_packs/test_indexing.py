@@ -766,6 +766,39 @@ def test_only_the_named_subfields_of_a_searched_repeating_field_count():
     assert document["search_publisher"] == ["LUMC", "Radboudumc"]
 
 
+def test_a_named_subfield_that_says_translate_is_looked_up_and_the_others_are_not():
+    publisher = field("publisher", "name", "type", "email", solr={"search": ["name", "type"]})
+    publisher["repeating_subfields"][1]["translate"] = True
+    document = {"publisher": [{"name": "LUMC", "type": "http://example.org/type/university", "email": "a@example.org"}]}
+    asked = []
+
+    def labels_for(terms):
+        asked.extend(terms)
+        return {"http://example.org/type/university": ["University", "Universiteit"]}
+
+    indexing.free_text_all(document, [publisher], translate=labels_for)
+
+    assert asked == ["http://example.org/type/university"]
+    # a term stays findable by its value next to its labels (as for a field that is searched whole)
+    assert document["search_publisher"] == ["LUMC", "http://example.org/type/university", "University", "Universiteit"]
+
+
+def test_a_dotted_subfield_reaches_into_a_nested_row_and_a_text_per_language():
+    attribution = field("qualified_attribution", "role", "agent", solr={"search": ["agent.name", "agent.name_translated", "agent.identifier"]})
+    document = {
+        "qualified_attribution": [
+            {
+                "role": "http://example.org/role/funder",
+                "agent": [{"name": "ZonMw", "name_translated": {"en": "ZonMw", "nl": "ZonMw (NL)"}, "identifier": "ror-1", "email": "x@example.org"}],
+            }
+        ]
+    }
+
+    indexing.free_text_all(document, [attribution])
+
+    assert document["search_qualified_attribution"] == ["ZonMw", "ZonMw (NL)", "ror-1"]
+
+
 def test_the_subfields_of_a_searched_field_are_read_from_their_extras_form_too():
     publisher = field("publisher", "name", "email", solr={"search": ["name"]})
     document = {"extras_publisher__name": "LUMC", "extras_publisher__email": "info@example.org"}

@@ -12,7 +12,8 @@ import ckan.plugins.toolkit as toolkit
 from ckan import model
 from ckanext.gdi_userportal.helpers import get_helpers as get_portal_helpers
 from ckanext.gdi_userportal.languages import fall_back_to_available_languages
-from ckanext.gdi_userportal import indexing, schema_access
+from ckanext.gdi_userportal import agent_names, indexing, place_labels, schema_access
+from ckanext.gdi_userportal.profile_packs import schema_fields
 from ckanext.gdi_userportal.logic.action.translation_utils import get_all_translations
 from ckanext.gdi_userportal.validation import enforce_utc_time
 from ckanext.gdi_userportal.temporal_coverage import (
@@ -401,11 +402,10 @@ class GdiUserPortalPlugin(plugins.SingletonPlugin):
         data_dict = self._build_temporal_coverage_ranges(data_dict)
 
         series_ids = self._parse_series_ids(data_dict.get("in_series"))
+        series_names = []
+        series_titles = []
         if series_ids:
             data_dict["vocab_in_series"] = series_ids
-
-            series_names = []
-            series_titles = []
 
             for series_id in series_ids:
                 try:
@@ -461,6 +461,16 @@ class GdiUserPortalPlugin(plugins.SingletonPlugin):
             resource_fields=schema_access.resource_fields(data_dict.get("type")),
         )
         data_dict = indexing.keep_one_value_all(data_dict, fields)
+        # search_in_series holds the titles of the series, never the ids that free_text_all put there; a dataset in no
+        # series, or in series that cannot be read, has none. Only a profile that marks in_series as searched has the field.
+        if any(
+            field.get("field_name") == "in_series" and schema_fields.search_subfields(field) is not None
+            for field in fields
+        ):
+            if series_titles:
+                data_dict["search_in_series"] = list(dict.fromkeys(series_titles))
+            else:
+                data_dict.pop("search_in_series", None)
         if labels_missing:
             # not a vocab_* name: schema.xml copies vocab_* into the free text, which would make these datasets findable by "true"
             data_dict["labels_missing"] = ["true"]
@@ -471,10 +481,43 @@ class GdiUserPortalPlugin(plugins.SingletonPlugin):
         return pkg_dict
 
     def after_dataset_create(self, context, data_dict):
+        self._register_labels(data_dict)
         return data_dict
 
     def after_dataset_update(self, context, data_dict):
+        self._register_labels(data_dict)
         return data_dict
+
+    def _register_labels(self, data_dict):
+        """Store the labels a saved or harvested dataset brings or lacks, in CKAN's term_translation: the name of its
+        agents in each language (agent_names.py) and the labels of the places of its geographical coverage that have none
+        (place_labels.py). Never raises: a label must not fail the save or the harvest of a dataset."""
+        ignore_auth = {"ignore_auth": True}
+
+        def store(rows):
+            toolkit.get_action("term_translation_update_many")(ignore_auth, {"data": rows})
+
+        try:
+            rows = agent_names.labels_of_names(data_dict, self._dataset_fields(data_dict))
+            if rows:
+                store(rows)
+        except Exception:  # noqa: BLE001
+            log.warning("The names of the agents of dataset %s were not stored", data_dict.get("id"), exc_info=True)
+
+        try:
+            if not data_dict.get("spatial_coverage"):
+                return
+
+            def known_languages(places):
+                rows = toolkit.get_action("term_translation_show")(ignore_auth, {"terms": places})
+                known = {}
+                for row in rows:
+                    known.setdefault(row["term"], set()).add(row["lang_code"])
+                return known
+
+            place_labels.register(data_dict, known_languages, store)
+        except Exception:  # noqa: BLE001
+            log.warning("The labels of the places of dataset %s were not stored", data_dict.get("id"), exc_info=True)
 
     def after_dataset_delete(self, context, data_dict):
         return data_dict

@@ -43,16 +43,16 @@ def get_translations(values_to_translate: List, lang: Optional[str] = DEFAULT_FA
         {},
         {
             "terms": values_to_translate,
-            "lang_codes": (pref_language, DEFAULT_FALLBACK_LANG),
+            "lang_codes": tuple(dict.fromkeys((pref_language, DEFAULT_FALLBACK_LANG, *DEFAULT_LANGUAGES))),
         },
     )
 
-    # First fill the dictionary with the fallback language
-    translations = {
-        transl_item["term"]: transl_item["term_translation"]
-        for transl_item in translation_table
-        if (transl_item["lang_code"] == DEFAULT_FALLBACK_LANG)
-    }
+    # The fallbacks first, the language of the request last: English over Dutch, and both over the term itself
+    translations = {}
+    for language in reversed(tuple(dict.fromkeys((DEFAULT_FALLBACK_LANG, *DEFAULT_LANGUAGES)))):
+        for transl_item in translation_table:
+            if transl_item["lang_code"] == language:
+                translations[transl_item["term"]] = transl_item["term_translation"]
 
     # Override with preferred language
     for transl_item in translation_table:

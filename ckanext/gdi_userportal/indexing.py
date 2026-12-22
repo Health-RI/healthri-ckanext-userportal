@@ -44,6 +44,7 @@ from __future__ import annotations
 import json
 from typing import Any, Iterable, List, Mapping, Optional, Tuple
 
+from ckanext.gdi_userportal import agent_names
 from ckanext.gdi_userportal.profile_packs import schema_fields
 
 EXTRAS_PREFIX = "extras_"
@@ -104,7 +105,9 @@ def _collect(node: Any, path: Tuple[str, ...]) -> List[Any]:
         return [value for item in node for value in _collect(item, path)]
     if isinstance(node, Mapping):
         if path == ("name",):
-            return _strings(_decode(node.get("name")))  # a name may be nested in lists and objects
+            # a name may be nested in lists and objects; an agent that has none is named by its best translation
+            names = _strings(_decode(node.get("name")))
+            return names or [name for name in [agent_names.best_name(node.get("name_translated"))] if name]
         return _collect(node.get(path[0]), path[1:])
     if isinstance(node, str) and node and path == ("name",):
         return [node]  # an agent given as its name only
@@ -380,13 +383,28 @@ def _field_value(document: dict, name: str) -> Any:
 
 
 def _subfield_texts(value: Any, names: List[str]) -> List[str]:
-    """The texts of the named subfields in a value that is a row or a list of rows."""
+    """The texts of the named subfields in a value that is a row or a list of rows.
+
+    A name with a dot reaches into a subfield of a subfield (``agent.name`` of a qualified attribution).
+    """
     value = _decode(value)
     if isinstance(value, (list, tuple)):
         return [text for row in value for text in _subfield_texts(row, names)]
     if not isinstance(value, Mapping):
         return []
-    return [text for name in names for text in _texts(value.get(name))]
+    texts: List[str] = []
+    for name in names:
+        head, _, rest = name.partition(".")
+        texts.extend(_subfield_texts(value.get(head), [rest]) if rest else _texts(value.get(head)))
+    return texts
+
+
+def _named_subfield(field: Mapping, path: str) -> Mapping:
+    """The definition of the subfield at ``path`` (``name``, or ``agent.name``) of a field; empty when there is none."""
+    current: Mapping = field
+    for name in path.split("."):
+        current = schema_fields.by_name(schema_fields.subfields(current)).get(name) or {}
+    return current
 
 
 def _search_texts(document: dict, field: Mapping, subfields: List[str]) -> Tuple[List[str], List[str]]:
@@ -394,16 +412,24 @@ def _search_texts(document: dict, field: Mapping, subfields: List[str]) -> Tuple
 
     The texts are what the field says, in every language; the terms are the values that name a vocabulary term and
     get their labels in every language added (as for the free text). With subfields named, only their texts count,
-    and none of them is looked up: the name of a publisher is a name, not a term.
+    and only those that say ``translate`` are looked up: the name of a publisher is a name, its type is a term.
     """
     name = field["field_name"]
     if not subfields:
         terms = _term_texts(_field_value(document, name), field)
         return _without_links(_field_texts(document, name), terms), terms
-    texts = _subfield_texts(_field_value(document, name), subfields)
+    value = _field_value(document, name)
+    texts = _subfield_texts(value, subfields)
     for subfield in subfields:
         texts.extend(_texts(document.get("%s%s__%s" % (EXTRAS_PREFIX, name, subfield))))
-    return _without_links(texts, []), []
+    # a named subfield that says ``translate`` (the type of a publisher) holds a term: its labels are added too
+    terms = [
+        text
+        for subfield in subfields
+        if schema_fields.translate_options(_named_subfield(field, subfield)) is not None
+        for text in _subfield_texts(value, [subfield])
+    ]
+    return _without_links(texts, terms), terms
 
 
 def _is_uri(text: str) -> bool:

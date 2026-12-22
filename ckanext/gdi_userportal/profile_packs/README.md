@@ -456,7 +456,8 @@ key of the fields in the schema, not by a list of names in the plugin (`indexing
   discovery service's README). `search: true` indexes every text of the field in every language and, for a field that says
   `translate`, the labels of its terms in every language too (so `Hartinfarct` finds a dataset that holds
   `http://snomed.info/id/22298006`, once that term has a label). `search: [name]` indexes only the named subfields (the
-  name of a publisher, not its e-mail address or URL) and looks nothing up. A field with `text: false` can still be
+  name of a publisher, not its e-mail address or URL); a dot reaches into a subfield of a subfield (`agent.name` of a
+  qualified attribution). Only a named subfield that says `translate` (the type of a publisher) is looked up. A field with `text: false` can still be
   searched this way. The labels come from CKAN's `term_translation` table: the migrations fill it for the value lists
   of the models, and `ckan gdi-userportal translations import <file.csv>` for terms that have none (below).
 - `canonical_prefix` is the URI prefix a field is indexed with: a value that starts with the same prefix in the other
@@ -572,3 +573,14 @@ Tests need only PyYAML, SQLAlchemy and pytest, and run on the host:
 ```
 uv run --no-project --with pyyaml --with sqlalchemy --with pytest python -I -m pytest ckanext/gdi_userportal/tests/profile_packs
 ```
+
+## Labels of places
+
+`health_ri_v2_1` takes the geographical coverage (`spatial_coverage`) as a list of IRIs, as the model does: a place of the
+EU Publications Office lists (`.../authority/continent`, `country`, `place`), a GeoNames feature (`https://sws.geonames.org/<id>/`)
+or a concept of the CBS vocabularies (`https://vocabs.cbs.nl/...`). `place_labels.py` reads the English and Dutch label of
+such an IRI when a dataset is saved or harvested (`after_dataset_create`, `after_dataset_update`) and stores it in
+`term_translation`, so the IRI is shown with a label like any other term. A place that has both labels is not asked again;
+a place that could not be read (or has one language only) is left alone for an hour. A lookup that fails is logged and
+never fails the save or the harvest. At most five places are looked up per save; the next save does the others. The place is
+not searched and has no filter.

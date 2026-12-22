@@ -1286,3 +1286,48 @@ def test_before_dataset_index_expands_lists_that_are_stored_as_json_inside_a_sub
     assert result["qualified_relation_relation"] == ["http://example.org/a", "http://example.org/b"]
     assert result["qualified_relation_role"] == ["http://example.org/r"]
     assert result["vocab_qualified_attribution_role"] == ["http://example.org/at-a", "http://example.org/at-b"]
+
+
+def test_before_dataset_index_searches_the_titles_of_the_series(monkeypatch):
+    """search_in_series holds the series titles, not the ids, when the profile marks in_series as searched."""
+    plugin_instance = plugin.GdiUserPortalPlugin()
+    series = {"id1": {"name": "example-series", "title": "Example dataset series"}}
+    monkeypatch.setattr(
+        plugin.toolkit,
+        "get_action",
+        lambda name: (lambda context, data: series[data["id"]]) if name == "package_show" else None,
+    )
+    monkeypatch.setattr(
+        plugin_instance,
+        "_dataset_fields",
+        lambda data_dict: [{"field_name": "in_series", "solr": {"decode": False, "text": False, "search": True}}],
+    )
+
+    result = plugin_instance.before_dataset_index({"in_series": ["id1"]})
+
+    assert result["vocab_in_series_title"] == ["Example dataset series"]
+    assert result["search_in_series"] == ["Example dataset series"]
+
+
+def test_before_dataset_index_gives_no_search_field_to_a_dataset_in_no_series(monkeypatch):
+    plugin_instance = plugin.GdiUserPortalPlugin()
+    monkeypatch.setattr(
+        plugin_instance,
+        "_dataset_fields",
+        lambda data_dict: [{"field_name": "in_series", "solr": {"decode": False, "text": False, "search": True}}],
+    )
+
+    result = plugin_instance.before_dataset_index({"in_series": ""})
+
+    assert "search_in_series" not in result
+
+
+def test_before_dataset_index_leaves_a_profile_without_the_mark_alone(monkeypatch):
+    plugin_instance = plugin.GdiUserPortalPlugin()
+    monkeypatch.setattr(plugin.toolkit, "get_action", lambda name: (lambda context, data: {"title": "A series"}))
+    monkeypatch.setattr(plugin_instance, "_dataset_fields", lambda data_dict: [{"field_name": "in_series", "solr": {"text": False}}])
+
+    result = plugin_instance.before_dataset_index({"in_series": ["id1"]})
+
+    assert "search_in_series" not in result
+    assert result["vocab_in_series_title"] == ["A series"]
