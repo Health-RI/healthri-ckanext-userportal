@@ -42,7 +42,7 @@ def test_event_is_one_json_line_with_its_fields(stream):
     (line,) = _lines(stream)
     assert line["event"] == "harvest.job.finish"
     assert line["level"] == "INFO"
-    assert line["logger"] == EVENT_LOGGER
+    assert "logger" not in line and "message" not in line  # the event name is the line
     assert line["added"] == 3 and line["errored"] == 0
     assert line["timestamp"].endswith("Z")
 
@@ -97,3 +97,38 @@ def test_summarise_counts_maps_report_status():
 
 def test_summarise_counts_of_an_empty_job_is_all_zero():
     assert set(summarise_counts([]).values()) == {0}
+
+
+def test_error_text_is_typed_redacted_and_capped():
+    from ckanext.gdi_userportal.observability.events import error_text
+
+    text = error_text(RuntimeError("could not connect to postgresql://u:%s@db/x" % CANARY))
+    assert text.startswith("RuntimeError: ")
+    assert CANARY not in text and "postgresql://***:***@db/x" in text
+    assert len(error_text(ValueError("x" * 1000))) <= 200 + len(events.TRUNCATED_SUFFIX)
+
+
+def test_job_status_rule():
+    from ckanext.gdi_userportal.observability.harvest_counts import job_status
+
+    assert job_status({"gather_errors": 0, "errored": 4}) == "ok"  # object errors are counted, not a failed job
+    assert job_status({"gather_errors": 1, "errored": 0}) == "failed"
+    assert job_status({"gather_errors": 0}, aborted=True) == "aborted"
+    assert job_status({}) == "ok"
+
+
+def test_application_line_is_short_and_capped():
+    from ckanext.gdi_userportal.observability.logformat import JsonFormatter
+
+    try:
+        raise ValueError("x" * 5000)
+    except ValueError:
+        import sys
+
+        exc_info = sys.exc_info()
+    record = logging.LogRecord("ckan.lib.search", logging.ERROR, __file__, 1, "search failed", (), exc_info)
+    line = JsonFormatter().format(record)
+    data = json.loads(line)
+    assert set(data) == {"timestamp", "level", "logger", "msg", "exc"}
+    assert len(data["exc"]) <= 1520
+    assert "\n" not in line  # one line

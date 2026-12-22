@@ -14,7 +14,8 @@ import logging
 from ckanext.gdi_userportal.observability.logformat import EVENT_LOGGER, configure_json_logger
 from ckanext.gdi_userportal.observability.redaction import redact_text
 
-MAX_VALUE_LENGTH = 500
+MAX_VALUE_LENGTH = 200
+MAX_ERROR_LENGTH = 200
 TRUNCATED_SUFFIX = "...[truncated]"
 
 log = logging.getLogger(__name__)
@@ -28,6 +29,12 @@ def clean_value(value):
     if len(text) > MAX_VALUE_LENGTH:
         text = text[:MAX_VALUE_LENGTH] + TRUNCATED_SUFFIX
     return text
+
+
+def error_text(error, limit=MAX_ERROR_LENGTH):
+    """``ExceptionType: message`` of an exception, redacted and cut: the one form an error takes in an event."""
+    text = redact_text("%s: %s" % (type(error).__name__, error))
+    return text if len(text) <= limit else text[:limit] + TRUNCATED_SUFFIX
 
 
 def event_logger():

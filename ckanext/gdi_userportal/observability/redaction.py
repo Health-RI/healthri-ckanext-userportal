@@ -14,6 +14,8 @@ it also covers records that a library logs.
 import logging
 import re
 
+from ckanext.gdi_userportal.observability.context import request_attributes
+
 REDACTED = "***"
 
 _URL_CREDENTIALS = re.compile(r"([A-Za-z][A-Za-z0-9+.\-]*://)([^/\s:@]*):([^/\s@]+)@")
@@ -49,10 +51,17 @@ def redact_value(value):
     return value
 
 
+REDACTED_MARK = "_gdi_redacted"
+_FACTORY_MARK = "_gdi_redacting_factory"
+
+
 class RedactingFilter(logging.Filter):
     """Redact the message, the arguments, the traceback and the ``fields`` of a record. Never drops a record."""
 
     def filter(self, record):
+        if getattr(record, REDACTED_MARK, False):
+            return True
+        setattr(record, REDACTED_MARK, True)
         try:
             message = record.getMessage()
         except Exception:  # a message that cannot be formatted is replaced rather than leaked unredacted
@@ -71,11 +80,36 @@ class RedactingFilter(logging.Filter):
         return True
 
 
+def install_record_redaction():
+    """
+    Redact every record when it is created, by wrapping the record factory. A handler filter alone does not hold once
+    ``logging.config.fileConfig`` or ``dictConfig`` (the harvest migrations call it) has replaced the handlers. The
+    record is formatted here, which only happens for a record that a logger emits (the level check is before it).
+    Idempotent.
+    """
+    current = logging.getLogRecordFactory()
+    if getattr(current, _FACTORY_MARK, False):
+        return
+    redact = RedactingFilter()
+
+    def factory(*args, **kwargs):
+        record = current(*args, **kwargs)
+        for key, value in request_attributes().items():
+            if not hasattr(record, key):
+                setattr(record, key, value)
+        redact.filter(record)
+        return record
+
+    setattr(factory, _FACTORY_MARK, True)
+    logging.setLogRecordFactory(factory)
+
+
 def install_redaction(logger_names=None):
     """
-    Attach a RedactingFilter to every handler of the root logger and of the named loggers (default: all loggers
-    that have handlers). Idempotent: a handler gets one filter.
+    Redact every new record (install_record_redaction) and attach a RedactingFilter to every handler of the root
+    logger and of the named loggers (default: all loggers that have handlers). Idempotent: a handler gets one filter.
     """
+    install_record_redaction()
     manager = logging.Logger.manager
     loggers = [logging.getLogger()]
     if logger_names is None:

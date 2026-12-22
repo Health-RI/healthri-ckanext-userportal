@@ -78,6 +78,22 @@ def make_app(monkeypatch, **env):
     def boom():
         raise RuntimeError("failed with password=%s" % CANARY)
 
+    @app.route("/api/3/action/denied", methods=["POST"])
+    def denied():
+        from flask import jsonify
+
+        response = jsonify({"success": False, "error": {"__type": "Authorization Error", "message": "password=" + CANARY}})
+        return response, 403
+
+    @app.route("/user/login", methods=["POST"])
+    def login():
+        return "form again"
+
+    @app.route("/logging")
+    def logging_route():
+        logging.getLogger("tests.app").warning("app says hello")
+        return "ok"
+
     @app.route("/static/<path:name>")
     def static_file(name):
         return "s"
@@ -91,8 +107,11 @@ def make_app(monkeypatch, **env):
 
 
 def _records(buffer, logger=REQUEST_LOGGER):
+    """The request lines (logger=REQUEST_LOGGER) or the event lines of the buffer."""
     lines = [json.loads(line) for line in buffer.getvalue().splitlines() if line.strip()]
-    return [line for line in lines if line["logger"] == logger]
+    if logger == REQUEST_LOGGER:
+        return [line for line in lines if line["event"] == "http.request"]
+    return [line for line in lines if line["event"] != "http.request"]
 
 
 def test_one_line_per_request_with_the_fields(monkeypatch, buffer):
@@ -107,14 +126,16 @@ def test_one_line_per_request_with_the_fields(monkeypatch, buffer):
     assert line["user_agent"] == "curl/8"
     assert line["bytes"] == 2
     assert line["latency_ms"] >= 0
-    assert line["client_ip"] is None or line["client_ip"].endswith(".0") or ":" in line["client_ip"]
+    assert line["client_ip"] == "127.0.0.0"  # the test client's REMOTE_ADDR, truncated
     assert line["timestamp"].endswith("Z") and line["level"] == "INFO"
+    assert line["event"] == "http.request"
+    assert "logger" not in line and "message" not in line
 
 
 def test_anonymous_user_is_null(monkeypatch, buffer):
     make_app(monkeypatch).test_client().get("/dataset/x")
     (line,) = _records(buffer)
-    assert line["user"] is None
+    assert "user" not in line
 
 
 def test_query_string_and_token_never_logged(monkeypatch, buffer):
@@ -164,7 +185,7 @@ def test_client_address_none_mode_logs_null(monkeypatch, buffer):
     client = make_app(monkeypatch, LOG_CLIENT_IP_MODE="none").test_client()
     client.get("/dataset/x", headers={"X-Forwarded-For": "198.51.100.7, 10.0.0.2"})
     (line,) = _records(buffer)
-    assert line["client_ip"] is None
+    assert "client_ip" not in line
     assert "10.0.0" not in buffer.getvalue()
 
 
@@ -234,3 +255,120 @@ def test_action_name():
     assert action_name("/api/3/action/package_patch") == "package_patch"
     assert action_name("/api/3/action/") is None
     assert action_name("/dataset/x") is None
+
+
+def test_discovery_fields_are_present_and_nulls_left_out(monkeypatch, buffer):
+    make_app(monkeypatch).test_client().get("/dataset/x", headers={"Origin": "https://portal.example", "Accept-Language": "nl-NL,nl;q=0.9"})
+    (line,) = _records(buffer)
+    for key in ("request_id", "trace_id", "method", "route", "status", "latency_ms", "client_ip", "user_agent",
+                "origin", "accept_language", "has_authorization", "bytes"):
+        assert key in line or key == "trace_id", key
+    assert line["origin"] == "https://portal.example"
+    assert line["accept_language"] == "nl-NL,nl;q=0.9"
+    assert line["has_authorization"] is False
+    assert "trace_id" not in line  # no telemetry in the host test
+    assert "user" not in line and "api_token_id" not in line and "query_len" not in line
+
+
+def test_has_authorization_is_true_for_an_api_key_header(monkeypatch, buffer):
+    make_app(monkeypatch).test_client().get("/dataset/x", headers={"X-CKAN-API-Key": CANARY})
+    (line,) = _records(buffer)
+    assert line["has_authorization"] is True
+    assert CANARY not in buffer.getvalue()
+
+
+def test_level_mapping(monkeypatch, buffer):
+    client = make_app(monkeypatch).test_client()
+    client.get("/dataset/x")
+    client.get("/nothing/here")
+    client.get("/boom")
+    levels = [(line["status"], line["level"]) for line in _records(buffer)]
+    assert levels == [(200, "INFO"), (404, "WARNING"), (500, "ERROR")]
+
+
+def test_query_text_is_hashed_not_logged(monkeypatch, buffer):
+    make_app(monkeypatch).test_client().get("/dataset/x?q=  Hospital%20Data  ")
+    (line,) = _records(buffer)
+    assert line["query_len"] == len("  Hospital Data  ")
+    assert line["query_hash"] == __import__("hashlib").sha256(b"hospital data").digest()[:8].hex()
+    assert len(line["query_hash"]) == 16
+    assert "Hospital" not in buffer.getvalue()
+
+
+def test_body_query_is_used_only_when_ckan_parsed_it(monkeypatch, buffer):
+    app = make_app(monkeypatch)
+    client = app.test_client()
+    client.post("/api/3/action/package_search", json={"q": "secret-search-text"})  # not parsed by any hook
+    (line,) = _records(buffer)
+    assert "query_len" not in line
+    assert "secret-search-text" not in buffer.getvalue()
+
+
+def test_parsed_body_query_is_hashed(monkeypatch, buffer):
+    from flask import request as flask_request
+
+    app = make_app(monkeypatch)
+
+    @app.route("/parsed", methods=["POST"])
+    def parsed():
+        flask_request.get_json(silent=True)  # what CKAN does before the action runs
+        return "{}"
+
+    app.test_client().post("/parsed", json={"q": "Cohort"})
+    (line,) = _records(buffer)
+    assert line["query_len"] == 6
+    assert "Cohort" not in buffer.getvalue()
+
+
+def test_user_agent_is_capped(monkeypatch, buffer):
+    make_app(monkeypatch).test_client().get("/dataset/x", headers={"User-Agent": "a" * 500})
+    (line,) = _records(buffer)
+    assert len(line["user_agent"]) == 200
+
+
+def test_5xx_line_carries_the_cause(monkeypatch, buffer):
+    make_app(monkeypatch).test_client().get("/boom")
+    (line,) = _records(buffer)
+    assert line["error"].startswith("RuntimeError: ")
+    assert len(line["error"]) <= 210
+    assert CANARY not in line["error"]
+
+
+def test_api_403_line_has_the_action_and_the_cause(monkeypatch, buffer):
+    make_app(monkeypatch).test_client().post("/api/3/action/denied", headers={"X-Test-User": "bob"})
+    (line,) = _records(buffer)
+    assert line["status"] == 403 and line["level"] == "WARNING"
+    assert line["action"] == "denied"
+    assert line["error"] == "Authorization Error: password=***"
+    assert CANARY not in buffer.getvalue()
+    assert line["user"] == "bob"
+
+
+def test_failed_login_is_an_event(monkeypatch, buffer):
+    make_app(monkeypatch).test_client().post("/user/login", data={"login": "alice"})
+    (event,) = _records(buffer, EVENT_LOGGER)
+    assert event["event"] == "auth.login.failed"
+    assert event["login"] == "alice"
+    assert event["level"] == "WARNING"
+
+
+def test_application_record_gets_the_request_context(monkeypatch, buffer):
+    from ckanext.gdi_userportal.observability.logformat import JsonFormatter
+    from ckanext.gdi_userportal.observability.redaction import install_record_redaction
+
+    install_record_redaction()
+    app_buffer = io.StringIO()
+    handler = logging.StreamHandler(app_buffer)
+    handler.setFormatter(JsonFormatter())
+    app_logger = logging.getLogger("tests.app")
+    app_logger.addHandler(handler)
+    try:
+        response = make_app(monkeypatch).test_client().get("/logging", headers={"X-Test-User": "carol"})
+    finally:
+        app_logger.removeHandler(handler)
+    (line,) = [json.loads(item) for item in app_buffer.getvalue().splitlines()]
+    assert line["msg"] == "app says hello"
+    assert line["logger"] == "tests.app"
+    assert line["request_id"] == response.headers["X-Request-Id"]
+    assert line["user"] == "carol"
+    assert "event" not in line
