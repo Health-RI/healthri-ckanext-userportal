@@ -21,3 +21,16 @@ def summarise_counts(rows):
         if key:
             counts[key] += int(count or 0)
     return counts
+
+
+def job_status(counts, aborted=False):
+    """
+    The status a finished job reports: ``aborted`` when an operator aborted it, ``failed`` when harvest recorded a
+    gather error for it (a timeout, a source that could not be read, a crash the harvester caught), otherwise ``ok``.
+    Objects that errored do not make a job failed: they are counted in ``errors`` (the source status shows them).
+    """
+    if aborted:
+        return "aborted"
+    if counts.get("gather_errors", 0) > 0:
+        return "failed"
+    return "ok"

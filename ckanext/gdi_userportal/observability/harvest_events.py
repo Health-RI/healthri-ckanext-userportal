@@ -5,32 +5,35 @@
 """
 The harvest job events, from chained actions of ckanext-harvest (upstream, not changed here):
 
-* ``harvest.job.start`` when a job is sent to the gather queue (``harvest_send_job_to_gather_queue``). Every start goes
-  through that action, from the cron run and from a manual job.
-* ``harvest.job.finish`` for each job that ``harvest_jobs_run`` marks as finished (the cron run does it every interval).
-  The counts come from the objects of the job: added, updated, deleted, errored and not modified, from the
-  ``report_status`` that the harvester sets on each object. A job that ``harvest_job_abort`` finishes is not in the
-  running list of the cron run, so it is not reported.
+* ``harvest.job.start``: a job is sent to the gather queue (``harvest_send_job_to_gather_queue``).
+* ``harvest.job.finish``, status ``ok`` | ``failed`` | ``aborted``:
+  - ``harvest_jobs_run`` (the cron run) finishes the jobs it finds complete, timed out or without objects. A job with a
+    gather error is ``failed`` (ERROR); one with only errored objects is ``ok`` with the count (WARNING).
+  - ``harvest_job_abort`` finishes a job the operator aborted: ``aborted`` (WARNING). The abort is also recorded as a
+    gather error on the job, so the harvest source page shows it.
+
+The counts come from the objects of the job: added, updated, deleted, errored and not modified (the ``report_status``
+the harvester sets on each object), gather_errors and errors (errored objects + gather errors).
+
+A failure of the harvester itself is recorded by the harvester (see harvesters/s3_rdf_harvester.py) as a gather or object
+error, so it reaches the job as ``failed`` here instead of leaving it finished with no error.
 """
 
 import logging
 
 from ckan.plugins import toolkit
 
-from ckanext.gdi_userportal.observability.events import log_event
-from ckanext.gdi_userportal.observability.harvest_counts import summarise_counts
+from ckanext.gdi_userportal.observability.events import error_text, log_event
+from ckanext.gdi_userportal.observability.harvest_counts import job_status, summarise_counts
 
 log = logging.getLogger(__name__)
+ABORT_MESSAGE = "Aborted by an operator"
 
 
 def _source_fields(source):
     if source is None:
         return {}
     return {"source_id": source.id, "source_title": source.title, "source_type": source.type}
-
-
-def _job_start_fields(job):
-    return dict(_source_fields(job.source), job_id=job.id)
 
 
 def _job_counts(job_id):
@@ -60,6 +63,26 @@ def _seconds_between(start, end):
     return round((end - start).total_seconds(), 3)
 
 
+def _finish_fields(job, counts, status):
+    return dict(
+        _source_fields(job.source),
+        job_id=job.id,
+        status=status,
+        created=job.created.isoformat() if job.created else None,
+        finished=job.finished.isoformat() if job.finished else None,
+        duration_s=_seconds_between(job.created, job.finished),
+        **counts,
+    )
+
+
+def _finish_level(status, counts):
+    if status == "failed":
+        return logging.ERROR
+    if status == "aborted" or counts.get("errors"):
+        return logging.WARNING
+    return logging.INFO
+
+
 @toolkit.chained_action
 def harvest_send_job_to_gather_queue(next_action, context, data_dict):
     result = next_action(context, data_dict)
@@ -68,9 +91,9 @@ def harvest_send_job_to_gather_queue(next_action, context, data_dict):
 
         job = HarvestJob.get(data_dict.get("id"))
         if job is not None:
-            log_event("harvest.job.start", **_job_start_fields(job), status=job.status)
-    except Exception:
-        log.warning("could not write harvest.job.start", exc_info=True)
+            log_event("harvest.job.start", **_source_fields(job.source), job_id=job.id, status=job.status)
+    except Exception as error:
+        log.warning("could not write harvest.job.start: %s", error_text(error))
     return result
 
 
@@ -80,12 +103,9 @@ def harvest_jobs_run(next_action, context, data_dict):
         from ckan import model
         from ckanext.harvest.model import HarvestJob
 
-        running = [
-            row[0]
-            for row in model.Session.query(HarvestJob.id).filter(HarvestJob.status == "Running").all()
-        ]
-    except Exception:
-        log.warning("could not list the running harvest jobs", exc_info=True)
+        running = [row[0] for row in model.Session.query(HarvestJob.id).filter(HarvestJob.status == "Running").all()]
+    except Exception as error:
+        log.warning("could not list the running harvest jobs: %s", error_text(error))
         running = []
 
     result = next_action(context, data_dict)
@@ -98,15 +118,34 @@ def harvest_jobs_run(next_action, context, data_dict):
             if job is None or job.status != "Finished":
                 continue
             counts = _job_counts(job_id)
-            log_event(
-                "harvest.job.finish",
-                **_job_start_fields(job),
-                status=job.status,
-                created=job.created.isoformat() if job.created else None,
-                finished=job.finished.isoformat() if job.finished else None,
-                duration_s=_seconds_between(job.created, job.finished),
-                **counts,
-            )
-    except Exception:
-        log.warning("could not write harvest.job.finish", exc_info=True)
+            status = job_status(counts)
+            log_event("harvest.job.finish", level=_finish_level(status, counts), **_finish_fields(job, counts, status))
+    except Exception as error:
+        log.warning("could not write harvest.job.finish: %s", error_text(error))
+    return result
+
+
+@toolkit.chained_action
+def harvest_job_abort(next_action, context, data_dict):
+    from ckan import model
+    from ckanext.harvest.model import HarvestJob
+
+    open_before = [
+        row[0] for row in model.Session.query(HarvestJob.id).filter(HarvestJob.status != "Finished").all()
+    ]
+    result = next_action(context, data_dict)
+
+    try:
+        from ckanext.harvest.model import HarvestGatherError
+
+        for job_id in open_before:
+            job = HarvestJob.get(job_id)
+            if job is None or job.status != "Finished":
+                continue  # not the job that was aborted
+            HarvestGatherError(message=ABORT_MESSAGE, job=job).save()
+            counts = _job_counts(job_id)
+            status = job_status(counts, aborted=True)
+            log_event("harvest.job.finish", level=_finish_level(status, counts), **_finish_fields(job, counts, status))
+    except Exception as error:
+        log.warning("could not write harvest.job.finish for an abort: %s", error_text(error))
     return result
