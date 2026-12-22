@@ -400,7 +400,7 @@ def _field_command(
         if _needs_reindex(changes) and not (allow_replace or (unused is not None and unused(spec["name"]))):
             return None, Problem(
                 "%s %s: the core indexes it as the dynamic field %s now and %s needs a full reindex (clear the "
-                "index, reload the core, ckan search-index rebuild), so it is not added; run with --allow-replace "
+                "index, reload the core, ckan gdi-userportal search-index rebuild), so it is not added; run with --allow-replace "
                 "to add it and reindex" % (kind, spec["name"], serving["name"], _format_changes(changes)),
                 _severity(changes),
             )
@@ -413,7 +413,7 @@ def _field_command(
         and not (allow_replace or (kind == "field" and unused is not None and unused(spec["name"])))
     ):
         return None, Problem(
-            "%s %s: %s needs a full reindex (ckan search-index rebuild), so it is not applied; "
+            "%s %s: %s needs a full reindex (ckan gdi-userportal search-index rebuild), so it is not applied; "
             "run with --allow-replace to apply it and reindex" % (kind, spec["name"], _format_changes(changes)),
             _severity(changes),
         )
@@ -904,10 +904,10 @@ def _rebuild_hint(solr_url: str) -> str:
     return (
         "a field changed type, multiValued, indexed or docValues: Lucene rejects updates to it until the index is "
         "cleared and the core reloaded, and search is empty from the clear until the rebuild ends:\n"
-        "  1. ckan search-index clear\n"
+        "  1. ckan gdi-userportal search-index clear\n"
         "  2. python3 -m ckanext.gdi_userportal.profile_packs.solr_schema reload --solr-url %s\n"
         "     (the same as: curl '%s')\n"
-        "  3. ckan search-index rebuild" % (solr_url, reload_url(solr_url))
+        "  3. ckan gdi-userportal search-index rebuild" % (solr_url, reload_url(solr_url))
     )
 
 
@@ -936,7 +936,7 @@ def _report(result: SyncResult, solr_url: str) -> int:
         else:
             _say(
                 "datasets indexed before this change keep their old index until they are reindexed: "
-                "run 'ckan search-index rebuild'"
+                "run 'ckan gdi-userportal search-index rebuild'"
             )
         if result.problems:
             _say("the core is not in sync: %d change(s) were refused above" % len(result.problems))
@@ -993,7 +993,7 @@ def main(argv=None) -> int:
         "--allow-replace",
         action="store_true",
         help="sync: also apply a change of type, multiValued, indexed or docValues to a field that exists; "
-        "it needs the sequence 'ckan search-index clear', 'reload', 'ckan search-index rebuild' afterwards",
+        "it needs the sequence 'ckan gdi-userportal search-index clear', 'reload', 'ckan gdi-userportal search-index rebuild' afterwards",
     )
     args = parser.parse_args(argv)
     if args.remove_leftovers and not args.ckan_ini:
@@ -1038,7 +1038,7 @@ def main(argv=None) -> int:
         except SolrSchemaError as error:
             _warn(str(error))
             return EXIT_NO_SYNC
-        _say("reloaded the core; run 'ckan search-index rebuild' next if you cleared the index")
+        _say("reloaded the core; run 'ckan gdi-userportal search-index rebuild' next if you cleared the index")
         return EXIT_OK
 
     wanted = wanted_schema(base, dataset_fields)

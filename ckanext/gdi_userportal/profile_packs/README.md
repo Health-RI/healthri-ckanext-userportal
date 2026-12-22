@@ -397,8 +397,8 @@ values would fail the import ("multiple values encountered for non multiValued f
   `solr: {multiple: false}` is exempt.
 
 **After a change of the type, the index or the docValues of an existing field**, Lucene refuses to mix old and new
-documents in one core, and `sync` only changes the schema. Run `ckan search-index clear`, reload the core
-(`curl 'http://solr:8983/solr/admin/cores?action=RELOAD&core=ckan'`), then `ckan search-index rebuild`. Without the reload
+documents in one core, and `sync` only changes the schema. Run `ckan gdi-userportal search-index clear`, reload the core
+(`curl 'http://solr:8983/solr/admin/cores?action=RELOAD&core=ckan'`), then `ckan gdi-userportal search-index rebuild`. Without the reload
 the rebuild stops at the first dataset with "cannot change field ... from index options=NONE to inconsistent index
 options=DOCS". A change of `store` alone needs a rebuild only.
 
@@ -510,7 +510,7 @@ registry**, enabled or not, so the fields of a profile that is only switched off
 are never removed. Fields Solr keeps for itself (`_version_`, ...) and dynamic fields are never touched. Run it once
 after a rollout, from an operator shell: `solr_schema sync --ckan-ini ... --remove-leftovers`. `--keep-leftovers` is
 accepted and does nothing. A field removed from the schema leaves its values in the old documents until
-`ckan search-index rebuild`.
+`ckan gdi-userportal search-index rebuild`.
 
 **One request, and again when another replica got in first.** `sync` reads the core, plans, and sends every
 command in one Schema API request. Solr applies a request all or none and reloads the core once, so a failure
@@ -531,9 +531,9 @@ applies it and prints the sequence to run; other changes (`stored`, a default, `
 Every replace sends the whole definition of the field from `schema.xml`, so nothing is reset.
 
 ```
-ckan search-index clear                      # search is empty from here until the rebuild ends
+ckan gdi-userportal search-index clear                      # search is empty from here until the rebuild ends
 python3 -m ckanext.gdi_userportal.profile_packs.solr_schema reload --solr-url "$CKAN_SOLR_URL"
-ckan search-index rebuild
+ckan gdi-userportal search-index rebuild
 ```
 
 `reload` is the CoreAdmin `RELOAD` of the core the URL names, so no hand-written `curl` is needed. The clear is only

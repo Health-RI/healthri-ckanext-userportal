@@ -151,7 +151,7 @@ docker exec <ckan-container> ckan gdi-userportal translations import /tmp/labels
 # Write it (an existing label of the same term and language is replaced, nothing is deleted)
 docker exec <ckan-container> ckan gdi-userportal translations import /tmp/labels.csv
 # Make the datasets findable by the new labels
-docker exec <ckan-container> ckan search-index rebuild
+docker exec <ckan-container> ckan gdi-userportal search-index rebuild
 ```
 
 The labels are shown in the API (`{value, label}`) and indexed in every language, so a dataset is found by the English and
@@ -166,7 +166,7 @@ change are described in the profile packs README, sections "What the indexing wr
 After a change to the indexing or to the translations, rebuild the search index:
 
 ```bash
-docker exec <ckan-container> ckan -c /srv/app/ckan.ini search-index rebuild
+docker exec <ckan-container> ckan -c /srv/app/ckan.ini gdi-userportal search-index rebuild
 ```
 
 ## Tests

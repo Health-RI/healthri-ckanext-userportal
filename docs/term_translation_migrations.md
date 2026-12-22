@@ -67,7 +67,7 @@ docker exec <ckan-container> ckan gdi-userportal translations downgrade 001_init
 - Applied migrations are skipped. Changing the content of an already applied migration does not re-run it; use
   `translations migrate --force` on a test system, or write a new migration.
 - A translation that is loaded reaches the free text of a dataset when that dataset is indexed again, so rebuild the
-  search index after a migration that changes labels (`ckan search-index rebuild`).
+  search index after a migration that changes labels (`ckan gdi-userportal search-index rebuild`).
 
 ## Creating a migration
 

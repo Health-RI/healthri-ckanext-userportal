@@ -340,5 +340,5 @@ def test_the_hint_after_allow_replace_gives_the_sequence_with_the_reload_command
 
     err = capsys.readouterr().err
     assert code == 0
-    assert "1. ckan search-index clear" in err and "2. python3 -m" in err and "action=RELOAD&core=ckan" in err
-    assert "3. ckan search-index rebuild" in err
+    assert "1. ckan gdi-userportal search-index clear" in err and "2. python3 -m" in err and "action=RELOAD&core=ckan" in err
+    assert "3. ckan gdi-userportal search-index rebuild" in err

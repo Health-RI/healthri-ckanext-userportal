@@ -69,7 +69,7 @@ def import_translations(csv_file, dry_run):
 
     The labels of terms that have none, such as SNOMED CT concepts, come from a file somebody maintains: one row per
     term and language. An existing label of the same term and language is replaced, nothing is deleted. The labels
-    reach the search when the datasets are indexed again (ckan search-index rebuild).
+    reach the search when the datasets are indexed again (ckan gdi-userportal search-index rebuild).
     """
     from ckanext.gdi_userportal.migrations.versions.term_translation_helpers import (
         bulk_insert_translations,
@@ -90,7 +90,7 @@ def import_translations(csv_file, dry_run):
         return
     count = bulk_insert_translations(rows)
     click.echo(click.style(f"Wrote {count} label(s) for {terms} term(s) in {languages}.", fg="green"))
-    click.echo("Run `ckan search-index rebuild` so that the datasets are found by the new labels.")
+    click.echo("Run `ckan gdi-userportal search-index rebuild` so that the datasets are found by the new labels.")
 
 
 @translations.command("status")
@@ -366,7 +366,7 @@ def prune(delete, yes):
             log.exception("prune could not reindex dataset %s (%s)", orphan.name, orphan.package_id)
             click.echo(click.style(f"  could not reindex {orphan.name}: {error}", fg="yellow"))
     if failed:
-        click.echo(click.style("Run `ckan search-index rebuild` to refresh the index.", fg="yellow"))
+        click.echo(click.style("Run `ckan gdi-userportal search-index rebuild` to refresh the index.", fg="yellow"))
         # The extras are gone, so the run is not a success, but the exit code must say the index is stale.
         raise click.ClickException(
             f"{len(failed)} of {len(orphans)} dataset(s) could not be reindexed: {', '.join(failed)}"

@@ -14,7 +14,7 @@ works, but it writes no events.
 import logging
 import time
 
-from ckanext.gdi_userportal.observability.events import log_event
+from ckanext.gdi_userportal.observability.events import error_text, log_event
 
 log = logging.getLogger(__name__)
 
@@ -67,13 +67,14 @@ def rebuild(package_id=None, only_missing=False, clear=False):
                     package_dict = logic.get_action("package_show")(dict(REBUILD_CONTEXT), {"id": current_id})
                     index.update_dict(package_dict, True)
                     indexed += 1
-                except Exception:
+                except Exception as error:
                     failed += 1
-                    log.warning("could not index the dataset %s", current_id, exc_info=True)
+                    log.warning("could not index the dataset %s: %s", current_id, error_text(error))
         commit()
-    except Exception:
+    except Exception as error:
         log_event("search_index.rebuild.finish", level=logging.ERROR, scope=scope, status="error",
-                  indexed=indexed, failed=failed + (1 if package_id else 0), duration_ms=_elapsed_ms(started))
+                  indexed=indexed, failed=failed + (1 if package_id else 0), duration_ms=_elapsed_ms(started),
+                  error=error_text(error))
         raise
     log_event("search_index.rebuild.finish", scope=scope, status="ok", indexed=indexed, failed=failed,
               duration_ms=_elapsed_ms(started))

@@ -500,7 +500,7 @@ def test_a_failed_reindex_is_logged_and_fails_the_command_but_the_delete_stands(
     assert result.exit_code == 1
     assert keys(db) == ["guid", "related_resource"]
     assert "could not reindex ds-one: solr down" in result.output
-    assert "ckan search-index rebuild" in result.output
+    assert "ckan gdi-userportal search-index rebuild" in result.output
     assert "1 of 1 dataset(s) could not be reindexed: ds-one" in result.output
     logged = [record for record in caplog.records if record.levelno == logging.ERROR]
     assert any("ds-one" in record.getMessage() for record in logged)
