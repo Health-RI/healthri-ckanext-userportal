@@ -398,11 +398,25 @@ def _search_texts(document: dict, field: Mapping, subfields: List[str]) -> Tuple
     """
     name = field["field_name"]
     if not subfields:
-        return _field_texts(document, name), _term_texts(_field_value(document, name), field)
+        terms = _term_texts(_field_value(document, name), field)
+        return _without_links(_field_texts(document, name), terms), terms
     texts = _subfield_texts(_field_value(document, name), subfields)
     for subfield in subfields:
         texts.extend(_texts(document.get("%s%s__%s" % (EXTRAS_PREFIX, name, subfield))))
-    return texts, []
+    return _without_links(texts, []), []
+
+
+def _is_uri(text: str) -> bool:
+    """Whether a text is a URL or URI."""
+    return text.startswith(("http://", "https://", "urn:")) and not any(char.isspace() for char in text)
+
+
+def _without_links(texts: List[str], terms: List[str]) -> List[str]:
+    """The texts of a field without its links: a URL (a landing page, a download) is made of the words of a host and
+    a path, which a query should not match. A URI that names a term (``terms``) stays: its label is looked up, and
+    a term without a label is still found by its value."""
+    named = set(terms)
+    return [text for text in texts if text in named or not _is_uri(text)]
 
 
 def _lookupable(text: str) -> bool:
@@ -421,7 +435,8 @@ def free_text_all(
     A field is searched as free text unless it says ``solr: {text: false}``: every text in it, in every language
     and subfield. The labels are added only for the values of a field that says ``translate`` (and of the
     subfields that do): a vocabulary term, a URI or a code, so that "Utrecht" finds the dataset that has
-    ``.../place/NLD_UTC`` in a property. Any other field (an identifier, an e-mail address, a date, a URL) is not
+    ``.../place/NLD_UTC`` in a property. A URL that is not a term (a landing page, a download link) is left out
+    of the free text: its words are those of a host and a path. Any other field (an identifier, an e-mail address, a date, a URL) is not
     looked up: a label such as "health" on every dataset of a theme would make a query match nearly everything.
     The JSON text CKAN made of the field (``extras_<field>``) and the objects of a repeating field are dropped
     from the document: Solr would index their braces and keys, or the objects as one string.
@@ -436,8 +451,9 @@ def free_text_all(
     for field in _named(fields):
         name = field["field_name"]
         if schema_fields.solr_options(field).get("text") is not False:
-            texts.extend(_field_texts(document, name))
-            terms.extend(_term_texts(_field_value(document, name), field))
+            field_terms = _term_texts(_field_value(document, name), field)
+            texts.extend(_without_links(_field_texts(document, name), field_terms))
+            terms.extend(field_terms)
         wanted = schema_fields.search_subfields(field)
         if wanted is not None:
             searched.append((schema_fields.search_solr_field(field),) + _search_texts(document, field, wanted))

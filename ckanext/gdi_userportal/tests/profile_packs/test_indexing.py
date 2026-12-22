@@ -436,12 +436,30 @@ def test_a_json_text_is_read_at_every_depth():
 
 def test_text_false_keeps_a_field_out_of_the_free_text():
     document = {"in_series": '["uuid-1"]', "theme": ["http://x.org/t"]}
-    fields = [multiple("in_series", solr={"decode": False, "text": False}), multiple("theme")]
+    fields = [multiple("in_series", solr={"decode": False, "text": False}), multiple("theme", translate=True)]
 
     indexing.free_text_all(document, fields)
 
     assert document["text"] == ["http://x.org/t"]
     assert document["in_series"] == '["uuid-1"]'
+
+
+def test_a_link_is_not_free_text_but_the_uri_of_a_term_is():
+    document = {
+        "landing_page": ["https://zenodo.org/records/123/files/data.csv"],
+        "theme": ["http://publications.europa.eu/resource/authority/data-theme/HEAL"],
+        "title_note": ["see https://x.org/a"],
+    }
+    fields = [multiple("landing_page"), multiple("theme", translate=True), multiple("title_note")]
+
+    indexing.free_text_all(document, fields)
+
+    assert document["text"] == [
+        "http://publications.europa.eu/resource/authority/data-theme/HEAL",
+        "see https://x.org/a",
+    ]
+    # the link is still a value of the dataset, for the filters and the page
+    assert document["landing_page"] == ["https://zenodo.org/records/123/files/data.csv"]
 
 
 def test_a_plain_list_stays_under_its_own_name_for_the_filters():

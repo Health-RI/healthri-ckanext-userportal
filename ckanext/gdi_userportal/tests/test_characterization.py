@@ -36,6 +36,7 @@ import pytest
 import yaml
 from ckan.plugins import toolkit
 
+from ckanext.gdi_userportal import indexing
 from ckanext.gdi_userportal.logic.action.translation_utils import (
     collect_values_to_translate,
     replace_package,
@@ -342,4 +343,7 @@ def test_the_free_text_keeps_what_the_dropped_extras_copies_gave_it(record):
     ]
     given = [string for key in dropped for string in _copied_strings(record["index_output"][key])]
 
-    assert [string for string in given if string not in text] == []
+    # A link (a landing page, a download URL) is left out of the free text on purpose; a URI that names a term stays
+    lost = [string for string in given if string not in text and not indexing._is_uri(string)]
+
+    assert lost == []
