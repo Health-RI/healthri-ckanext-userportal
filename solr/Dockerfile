@@ -80,6 +80,9 @@ RUN cp -R $SOLR_CONFIG_DIR/_default $SOLR_CONFIG_DIR/ckan
 COPY ./schema.xml $SOLR_SCHEMA_FILE
 RUN chmod 644 $SOLR_SCHEMA_FILE
 
+# The request log goes to stdout (the container's console logs), not to a file under solr.logs.dir
+COPY --chmod=644 jetty-requestlog.xml /opt/solr/server/etc/jetty-requestlog.xml
+
 USER solr
 
 CMD ["sh", "-c", "solr-precreate ckan $SOLR_CONFIG_DIR/ckan"]

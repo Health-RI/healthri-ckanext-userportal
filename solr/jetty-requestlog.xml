@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<!--
+  SPDX-FileCopyrightText: 2026 Stichting Health-RI
+  SPDX-License-Identifier: Apache-2.0
+
+  Replaces the Solr image's etc/jetty-requestlog.xml (the request log module, see SOLR_LOGS_REQUESTLOG_ENABLED in
+  bin/solr). The default writes yyyy_mm_dd.request.log under solr.logs.dir, which the container does not expose: this
+  one logs every request line through log4j2 to stdout, where the container runtime collects it.
+
+  The line is the NCSA format plus the X-Forwarded-For and X-Request-Id headers. The client address is the peer (%a)
+  and the header as the proxy wrote it: Jetty cannot truncate an address, so retention is the control (see the README).
+  Authorization headers are not part of the format.
+-->
+<!DOCTYPE Configure PUBLIC "-//Jetty//Configure//EN" "http://www.eclipse.org/jetty/configure_10_0.dtd">
+
+<Configure id="Server" class="org.eclipse.jetty.server.Server">
+  <Set name="RequestLog">
+    <New id="RequestLog" class="org.eclipse.jetty.server.CustomRequestLog">
+      <Arg>
+        <!-- Through Solr's log4j2 configuration, whose console appender writes to stdout -->
+        <New class="org.eclipse.jetty.server.Slf4jRequestLogWriter"/>
+      </Arg>
+      <Arg>%a &quot;%{X-Forwarded-For}i&quot; %{X-Request-Id}i %t &quot;%r&quot; %s %O &quot;%{User-Agent}i&quot;</Arg>
+    </New>
+  </Set>
+  <!-- Solr reads this to tell that the request log is on -->
+  <Call class="java.lang.System" name="setProperty"><Arg>solr.logs.requestlog.enabled</Arg><Arg>true</Arg></Call>
+</Configure>
