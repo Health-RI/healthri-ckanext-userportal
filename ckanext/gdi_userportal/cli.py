@@ -481,6 +481,35 @@ def _apply_blank_values_cleanup(changes, yes):
     return result.failures
 
 
+@gdi_userportal.group("search-index")
+def search_index():
+    """Rebuild and clear the search index, with search_index.* events."""
+    pass
+
+
+@search_index.command("rebuild")
+@click.argument("package_id", required=False)
+@click.option("--only-missing", is_flag=True, help="Index the datasets that are not indexed yet")
+@click.option("--clear", is_flag=True, help="Clear the index first (a full rebuild only)")
+def search_index_rebuild(package_id, only_missing, clear):
+    """Rebuild the index of one dataset, or of all of them. Exits 1 when a dataset could not be indexed."""
+    from ckanext.gdi_userportal.observability.search_index import rebuild
+
+    result = rebuild(package_id=package_id, only_missing=only_missing, clear=clear)
+    click.echo("indexed {indexed}, failed {failed}".format(**result))
+    if result["failed"]:
+        raise SystemExit(1)
+
+
+@search_index.command("clear")
+@click.argument("package_id", required=False)
+def search_index_clear(package_id):
+    """Clear the index of one dataset, or of all of them."""
+    from ckanext.gdi_userportal.observability.search_index import clear
+
+    clear(package_id)
+
+
 def get_commands():
     """Return CLI commands for this extension."""
     return [gdi_userportal]

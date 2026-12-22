@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import json
+import logging
 import os
 import random
 import sys
@@ -38,6 +39,7 @@ from typing import Dict, Iterable, List, Optional, Tuple
 
 import yaml
 
+from ckanext.gdi_userportal.observability.events import log_event
 from ckanext.gdi_userportal.profile_packs.schema_fields import (
     FLUENT_PRESET_PREFIX,
     by_name,
@@ -939,15 +941,22 @@ def _report(result: SyncResult, solr_url: str) -> int:
         if result.problems:
             _say("the core is not in sync: %d change(s) were refused above" % len(result.problems))
     code = _exit_code(result.problems)
-    _say(
-        "summary: added=%d replaced=%d removed=%d refused=%d exit=%d"
-        % (
-            sum(command.startswith("add-") for command, _ in result.applied),
-            sum(command.startswith("replace-") for command, _ in result.applied),
-            sum(command == "delete-field" for command, _ in result.applied),
-            len(result.problems),
-            code,
-        )
+    added = sum(command.startswith("add-") for command, _ in result.applied)
+    replaced = sum(command.startswith("replace-") for command, _ in result.applied)
+    removed = sum(command == "delete-field" for command, _ in result.applied)
+    _say("summary: added=%d replaced=%d removed=%d refused=%d exit=%d" % (added, replaced, removed, len(result.problems), code))
+    # The same counts as an event (ckanext.gdi_userportal.observability): "skipped" are the changes that were refused.
+    log_event(
+        "solr_schema.summary",
+        action="sync",
+        solr_url=solr_url,
+        added=added,
+        changed=replaced,
+        deleted=removed,
+        skipped=len(result.problems),
+        attempts=result.attempts,
+        reloaded=result.reloaded,
+        exit_code=code,
     )
     return code
 
@@ -1061,6 +1070,7 @@ def main(argv=None) -> int:
         )
     except SolrSchemaError as error:
         _warn(str(error))
+        log_event("solr_schema.summary", level=logging.ERROR, action="sync", solr_url=args.solr_url, status="error", exit_code=EXIT_NO_SYNC)
         return EXIT_NO_SYNC
     return _report(result, args.solr_url)
 
