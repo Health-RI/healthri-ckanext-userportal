@@ -1,0 +1,23 @@
+term,term_translation,lang_code
+anatomical_location_covered,Anatomical location covered,en
+anatomical_location_covered,Anatomische locatie,nl
+has_topic,Domain of the data,en
+has_topic,Domein van de data,nl
+health_condition_of_interest,Health condition of interest,en
+health_condition_of_interest,Gezondheidstoestand van belang,nl
+measurement_technique,Measurement technique,en
+measurement_technique,Meettechniek,nl
+issued,Release date,en
+issued,Publicatiedatum,nl
+dataset_status,Dataset status,en
+dataset_status,Datasetstatus,nl
+alternate_identifier_notation,Other identifier,en
+alternate_identifier_notation,Andere identificatie,nl
+vocab_dcat_type,Dataset Type,en
+vocab_dcat_type,Dataset Type,nl
+was_generated_by_dct_type,Activity type,en
+was_generated_by_dct_type,Type activiteit,nl
+creator_type,Creator type,en
+creator_type,Type maker,nl
+publisher_type,Publisher type,en
+publisher_type,Type uitgever,nl
