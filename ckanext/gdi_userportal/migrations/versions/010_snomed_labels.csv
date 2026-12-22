@@ -23,11 +23,11 @@ http://snomed.info/id/46635009,Diabetes mellitus type 1,en
 http://snomed.info/id/46635009,Diabetes mellitus type 1,nl
 http://snomed.info/id/44054006,Diabetes mellitus type 2,en
 http://snomed.info/id/44054006,Diabetes mellitus type 2,nl
-http://snomed.info/id/840539006,COVID-19,en
+http://snomed.info/id/840539006,COVID-19 (disease caused by severe acute respiratory syndrome coronavirus 2),en
 http://snomed.info/id/840539006,COVID-19,nl
 http://snomed.info/id/195967001,Asthma,en
 http://snomed.info/id/195967001,Astma,nl
-http://snomed.info/id/13645005,Chronic obstructive lung disease,en
+http://snomed.info/id/13645005,Chronic obstructive pulmonary disease,en
 http://snomed.info/id/13645005,Chronische obstructieve longziekte,nl
 http://snomed.info/id/49436004,Atrial fibrillation,en
 http://snomed.info/id/49436004,Atriumfibrilleren,nl
@@ -47,11 +47,11 @@ http://snomed.info/id/35489007,Depressive disorder,en
 http://snomed.info/id/35489007,Depressieve stoornis,nl
 http://snomed.info/id/363346000,Malignant neoplastic disease,en
 http://snomed.info/id/363346000,Maligne neoplasma,nl
-http://snomed.info/id/254837009,Malignant tumor of breast,en
-http://snomed.info/id/254837009,Maligne tumor van borst,nl
-http://snomed.info/id/363358000,Malignant tumor of lung,en
-http://snomed.info/id/363358000,Maligne tumor van long,nl
-http://snomed.info/id/363406005,Malignant tumor of colon,en
-http://snomed.info/id/363406005,Maligne tumor van colon,nl
-http://snomed.info/id/399068003,Malignant tumor of prostate,en
-http://snomed.info/id/399068003,Maligne tumor van prostaat,nl
+http://snomed.info/id/254837009,Malignant neoplasm of breast,en
+http://snomed.info/id/254837009,Maligne neoplasma van borst,nl
+http://snomed.info/id/363358000,Malignant neoplasm of lung,en
+http://snomed.info/id/363358000,Maligne neoplasma van long,nl
+http://snomed.info/id/363406005,Malignant neoplasm of colon,en
+http://snomed.info/id/363406005,Maligne neoplasma van colon,nl
+http://snomed.info/id/399068003,Malignant neoplasm of prostate,en
+http://snomed.info/id/399068003,Maligne neoplasma van prostaat,nl
