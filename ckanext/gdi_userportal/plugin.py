@@ -45,6 +45,7 @@ from ckanext.gdi_userportal.logic.auth.get import (
     package_show as package_show_auth,
 )
 from ckanext.gdi_userportal import profile_visibility
+from ckanext.gdi_userportal.csrf_origin import install_csrf_origin_check
 from ckanext.gdi_userportal.validation import gdi_hex_binary, scheming_isodatetime_flex
 from ckanext.gdi_userportal.observability import harvest_events
 from ckanext.gdi_userportal.observability.otel import ClientAddressScrubber
@@ -566,6 +567,7 @@ class GdiUserPortalPlugin(plugins.SingletonPlugin):
     def make_middleware(self, app, config):
         FlaskInstrumentor().instrument_app(app)
         install_request_logging(app)
+        install_csrf_origin_check(app, config.get("ckan.site_url"))
         return app
 
     # IClick

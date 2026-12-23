@@ -57,6 +57,14 @@ metadata profiles are selected there with `GDI_METADATA_PROFILES`.
 | `ckanext.gdi_userportal.intro_text` | none | Introduction text shown on the portal. Readable without signing in. |
 | `ckanext.gdi_userportal.show_empty_properties` | `false` | Dataset and distribution pages also list the properties that have no value, with a dash. Environment variable: `CKANEXT__GDI_USERPORTAL__SHOW_EMPTY_PROPERTIES`. See the profile packs README, "Empty properties". |
 
+### CSRF behind a gateway
+
+CKAN's CSRF protection (Flask-WTF) refuses an https form POST whose `Referer` is not `https://<Host>/`. Behind a
+gateway that sends the internal name as `Host`, that refuses every form POST (a 400, whoever is signed in). When
+`ckan.site_url` is an https URL, the plugin replaces that check by one that also accepts the origin of
+`ckan.site_url` (`ckanext/gdi_userportal/csrf_origin.py`). The token check, and the refusal of a missing or foreign
+`Referer`, stay. Nothing is installed when `ckan.site_url` is not https or when `WTF_CSRF_SSL_STRICT` is already off.
+
 ## Developer installation
 
 To install ckanext-gdi-userportal for development, activate your CKAN virtualenv and do:

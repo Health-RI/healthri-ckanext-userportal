@@ -78,7 +78,7 @@ def portal_schema(request):
     """The translation of the API reads the schema of the dataset type from scheming (``schema_access``); a
     test gets the generated schema instead of a running scheming plugin. A test that wants another one patches
     ``schema_access.dataset_schema`` itself."""
-    if "profile_packs" in request.node.path.parts or "observability" in request.node.path.parts:
+    if {"profile_packs", "observability", "middleware"} & set(request.node.path.parts):
         yield  # these tests run without CKAN
         return
 
