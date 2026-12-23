@@ -385,3 +385,47 @@ def test_application_record_gets_the_request_context(monkeypatch, buffer):
     assert line["request_id"] == response.headers["X-Request-Id"]
     assert line["user"] == "carol"
     assert "event" not in line
+
+
+def _app_with_an_early_answer():
+    """CKAN's own before-request functions (CSRF, identity) can answer a request: a stand-in that answers every POST."""
+    app = Flask("early-answer-test")
+    app.config["PROPAGATE_EXCEPTIONS"] = False
+
+    @app.before_request
+    def csrf_like():
+        if request.method == "POST":
+            return "The referrer does not match the host.", 403
+
+    @app.route("/harvest/new", methods=["GET", "POST"])
+    def new_source():
+        return "form"
+
+    install_request_logging(app)
+    return app
+
+
+def test_the_request_record_is_started_before_the_other_before_request_functions(buffer):
+    functions = _app_with_an_early_answer().before_request_funcs[None]
+    assert functions[0].__name__ == "_start_request_record"
+
+
+def test_a_request_answered_by_an_earlier_before_request_is_logged_with_its_status(buffer):
+    response = _app_with_an_early_answer().test_client().post("/harvest/new")
+    assert response.status_code == 403
+    (line,) = _records(buffer)
+    assert line["status"] == 403
+    assert line["route"] == "/harvest/new"
+    assert line["request_id"] == response.headers["X-Request-Id"]
+    assert line["latency_ms"] is not None
+
+
+def test_a_request_whose_record_was_never_started_still_answers_and_is_logged(buffer):
+    app = _app_with_an_early_answer()
+    functions = app.before_request_funcs[None]
+    functions.remove(functions[0])  # as if a function ahead of ours had stopped the request before it ran
+    response = app.test_client().post("/harvest/new")
+    assert response.status_code == 403  # not a 500 from the log hook
+    (line,) = _records(buffer)
+    assert line["status"] == 403
+    assert line["request_id"] == response.headers["X-Request-Id"]

@@ -230,11 +230,28 @@ def install_request_logging(app):
         except Exception:  # telemetry must not fail a request
             log.debug("could not set the span attributes of the request", exc_info=True)
 
+    def _ensure_started():
+        # A before_request function that ran earlier may have answered the request (CKAN's CSRF check, the
+        # identity check): Flask then skips the rest, so the record may not have been started.
+        if getattr(g, "gdi_request_id", None) is None:
+            _start_request_record()
+
+    # First, so the request id, the start time and the span attributes cover CKAN's own before-request work
+    # and a request that one of its functions answers.
+    functions = app.before_request_funcs.setdefault(None, [])
+    if _start_request_record in functions:
+        functions.remove(_start_request_record)
+    functions.insert(0, _start_request_record)
+
     @app.after_request
     def _log_request(response):
-        response.headers[REQUEST_ID_HEADER] = getattr(g, "gdi_request_id", uuid.uuid4().hex)
+        _ensure_started()
+        response.headers[REQUEST_ID_HEADER] = g.gdi_request_id
         if not is_skipped(request.path, prefixes):
-            _write_record(response.status_code, response)
+            try:
+                _write_record(response.status_code, response)
+            except Exception:  # logging must not fail a request
+                log.warning("could not write the request line", exc_info=True)
         if request.method == "POST" and request.path == LOGIN_PATH and response.status_code == 200:
             # CKAN answers a failed login with the form again, status 200
             log_event(
@@ -249,7 +266,8 @@ def install_request_logging(app):
     @app.teardown_request
     def _log_unhandled(exc):
         # An exception that no handler answered: Flask's 500 may not pass through after_request.
-        if exc is not None and not getattr(g, "gdi_logged", True) and not is_skipped(request.path, prefixes):
+        if exc is not None and not getattr(g, "gdi_logged", False) and not is_skipped(request.path, prefixes):
+            _ensure_started()
             _write_record(500, None)
 
     def _write_record(status, response):
