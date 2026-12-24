@@ -581,35 +581,53 @@ def overview(package_search, config, source_profiles=None) -> dict:
     rules = _rules(enabled)
     organizations, datasets, series = {}, [], []
     checked_series = 0
+    for record_type, record, names in _checked_records(package_search, enabled, main, source_profiles):
+        if record_type == SERIES:
+            checked_series += 1
+            _add_series(record, names, rules, series)
+        else:
+            _add_dataset(record, names, rules, organizations, datasets)
+    return _summary(organizations, datasets, series, checked_series)
+
+
+def _checked_records(package_search, enabled, main, source_profiles):
+    """``(type, record, profiles)`` for every dataset and series of the search that a profile applies to."""
     for record_type in (DATASET, SERIES):
         for page in _pages(package_search, record_type):
             source_ids = {source_id_of(record) for record in page} - {None}
             sources = source_profiles(source_ids) if source_profiles and source_ids else {}
             for record in page:
                 names = applicable_profiles(record, enabled, main, sources)[0]
-                if not names:
-                    continue
-                name, title = _organization(record)
-                if record_type == SERIES:
-                    checked_series += 1
-                    missing = _problems(profile_conformance.evaluate_class(record, names, rules, "series")["profiles"])
-                    if missing:
-                        series.append(
-                            {
-                                "name": record.get("name"),
-                                "title": record.get("title") or record.get("name"),
-                                "organization": title,
-                                "missing": missing,
-                            }
-                        )
-                    continue
-                entry, conformant = _overview_dataset(record, names, rules)
-                totals = organizations.setdefault(name, {"name": name, "title": title, "checked": 0, "conforming": 0})
-                totals["checked"] += 1
-                if conformant:
-                    totals["conforming"] += 1
-                else:
-                    datasets.append({**entry, "organization": title})
+                if names:
+                    yield record_type, record, names
+
+
+def _add_series(record, names, rules, series) -> None:
+    missing = _problems(profile_conformance.evaluate_class(record, names, rules, "series")["profiles"])
+    if missing:
+        series.append(
+            {
+                "name": record.get("name"),
+                "title": record.get("title") or record.get("name"),
+                "organization": _organization(record)[1],
+                "missing": missing,
+            }
+        )
+
+
+def _add_dataset(record, names, rules, organizations, datasets) -> None:
+    """Count the dataset for its organization, and list it when it does not conform."""
+    name, title = _organization(record)
+    entry, conformant = _overview_dataset(record, names, rules)
+    totals = organizations.setdefault(name, {"name": name, "title": title, "checked": 0, "conforming": 0})
+    totals["checked"] += 1
+    if conformant:
+        totals["conforming"] += 1
+    else:
+        datasets.append({**entry, "organization": title})
+
+
+def _summary(organizations, datasets, series, checked_series) -> dict:
     for totals in organizations.values():
         totals["percentage"] = 100 * totals["conforming"] // totals["checked"]
     checked = sum(o["checked"] for o in organizations.values())

@@ -55,9 +55,11 @@ def test_a_dataset_conforms_only_with_all_its_distributions():
     assert listed["bad-resource"]["missing"] == []
     assert listed["bad-resource"]["resources"][0]["missing"] == ["licence"]
     assert "creator: email" in listed["bad-creator"]["missing"]
-    assert [s["name"] for s in result["series"]] == ["s"] and result["checked_series"] == 1
+    assert [s["name"] for s in result["series"]] == ["s"]
+    assert result["checked_series"] == 1
 
 
 def test_no_datasets_has_no_percentage():
     result = conformance_service.overview(_search([]), CONFIG)
-    assert result["percentage"] is None and result["organizations"] == []
+    assert result["percentage"] is None
+    assert result["organizations"] == []
