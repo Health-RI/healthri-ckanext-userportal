@@ -514,6 +514,135 @@ def _cap_items(sections, max_items) -> bool:
     return truncated
 
 
+# --- the overview per organization -------------------------------------------------------
+
+
+def _problems(outcomes) -> list:
+    """What the failing profiles of one record lack; prefixed with the profile when several are checked."""
+    problems = []
+    for name, outcome in outcomes.items():
+        if outcome["conformant"]:
+            continue
+        lacking = _missing(outcome) + ([outcome["reason"]] if outcome.get("reason") else [])
+        problems += [f"{name}: {item}" if len(outcomes) > 1 else item for item in lacking]
+    return problems
+
+
+def _overview_dataset(dataset, names, rules):
+    """``(entry, conformant)``: a dataset conforms when it and every one of its distributions do."""
+    result = profile_conformance.evaluate(dataset, names, rules)
+    resources = []
+    for resource in dataset.get("resources") or []:
+        if not isinstance(resource, Mapping):
+            continue
+        outcomes = profile_conformance.evaluate_class(resource, names, rules, "distribution")["profiles"]
+        problems = _problems(outcomes)
+        if problems:
+            resources.append(
+                {
+                    "id": resource.get("id"),
+                    "name": resource_name(resource),
+                    "kind": resource_kind(dataset, resource),
+                    "missing": problems,
+                }
+            )
+    missing = _problems(result["profiles"])
+    entry = {
+        "name": dataset.get("name"),
+        "title": dataset.get("title") or dataset.get("name"),
+        "missing": missing,
+        "resources": resources,
+    }
+    return entry, not missing and not resources
+
+
+def _organization(record):
+    organization = record.get("organization")
+    if not isinstance(organization, Mapping):
+        return None, None
+    return organization.get("name"), organization.get("title") or organization.get("name")
+
+
+def overview(package_search, config, source_profiles=None) -> dict:
+    """The share of conforming datasets per organization, and every dataset and series that does not conform.
+
+    Arguments as for ``conformance_report``, and records are checked against the same profiles. A dataset counts
+    as conforming when it and all its distributions (samples and analytics included) do. Series are listed, and
+    are not part of the percentages, which are rounded down, so 100 means all of them::
+
+        {"checked": datasets, "conforming": n, "percentage": n or None, "checked_series": n,
+         "organizations": [{"name", "title", "checked", "conforming", "percentage"}],
+         "datasets": [{"name", "title", "organization", "missing": [...], "resources": [{"id", "name", "kind",
+                       "missing"}]}],
+         "series": [{"name", "title", "organization", "missing"}]}
+    """
+    enabled = enabled_profiles(config)
+    main = main_profile(config, enabled)
+    rules = _rules(enabled)
+    organizations, datasets, series = {}, [], []
+    checked_series = 0
+    for record_type, record, names in _checked_records(package_search, enabled, main, source_profiles):
+        if record_type == SERIES:
+            checked_series += 1
+            _add_series(record, names, rules, series)
+        else:
+            _add_dataset(record, names, rules, organizations, datasets)
+    return _summary(organizations, datasets, series, checked_series)
+
+
+def _checked_records(package_search, enabled, main, source_profiles):
+    """``(type, record, profiles)`` for every dataset and series of the search that a profile applies to."""
+    for record_type in (DATASET, SERIES):
+        for page in _pages(package_search, record_type):
+            source_ids = {source_id_of(record) for record in page} - {None}
+            sources = source_profiles(source_ids) if source_profiles and source_ids else {}
+            for record in page:
+                names = applicable_profiles(record, enabled, main, sources)[0]
+                if names:
+                    yield record_type, record, names
+
+
+def _add_series(record, names, rules, series) -> None:
+    missing = _problems(profile_conformance.evaluate_class(record, names, rules, "series")["profiles"])
+    if missing:
+        series.append(
+            {
+                "name": record.get("name"),
+                "title": record.get("title") or record.get("name"),
+                "organization": _organization(record)[1],
+                "missing": missing,
+            }
+        )
+
+
+def _add_dataset(record, names, rules, organizations, datasets) -> None:
+    """Count the dataset for its organization, and list it when it does not conform."""
+    name, title = _organization(record)
+    entry, conformant = _overview_dataset(record, names, rules)
+    totals = organizations.setdefault(name, {"name": name, "title": title, "checked": 0, "conforming": 0})
+    totals["checked"] += 1
+    if conformant:
+        totals["conforming"] += 1
+    else:
+        datasets.append({**entry, "organization": title})
+
+
+def _summary(organizations, datasets, series, checked_series) -> dict:
+    for totals in organizations.values():
+        totals["percentage"] = 100 * totals["conforming"] // totals["checked"]
+    checked = sum(o["checked"] for o in organizations.values())
+    conforming = sum(o["conforming"] for o in organizations.values())
+    return {
+        "checked": checked,
+        "conforming": conforming,
+        "percentage": 100 * conforming // checked if checked else None,
+        "checked_series": checked_series,
+        "organizations": sorted(organizations.values(), key=lambda o: (o["title"] or "").lower()),
+        "datasets": datasets,
+        "series": series,
+    }
+
+
 _SECTION_LABELS = (("datasets", "dataset(s)"), ("series", "series"), ("distributions", "distribution(s)"))
 
 

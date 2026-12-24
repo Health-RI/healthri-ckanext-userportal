@@ -1,0 +1,92 @@
+{#-
+SPDX-FileCopyrightText: 2026 Stichting Health-RI
+
+SPDX-License-Identifier: Apache-2.0
+-#}
+{% extends "page.html" %}
+
+{% block subtitle %}{{ _('Conformance') }}{% endblock %}
+
+{% block secondary %}{% endblock %}
+
+{% block primary_content_inner %}
+  <h1 class="h2">{{ _('Conformance') }}</h1>
+  <p>{{ _('A dataset conforms when it and all its distributions, samples and analytics distributions have every property the metadata model requires.') }}</p>
+  <form method="get" action="{{ h.url_for('gdi_conformance.index') }}" class="mb-4">
+    <button type="submit" name="run" value="1" class="btn btn-primary">{{ _('Check conformance') }}</button>
+  </form>
+
+  {% if overview %}
+    <h2 class="h4">{{ _('Per organization') }}</h2>
+    {% if overview.organizations %}
+      <table class="table table-striped table-bordered">
+        <thead>
+          <tr>
+            <th scope="col">{{ _('Organization') }}</th>
+            <th scope="col">{{ _('Datasets') }}</th>
+            <th scope="col">{{ _('Conforming') }}</th>
+            <th scope="col">{{ _('Percentage') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for organization in overview.organizations %}
+            <tr>
+              <td>{{ organization.title or _('No organization') }}</td>
+              <td>{{ organization.checked }}</td>
+              <td>{{ organization.conforming }}</td>
+              <td>{{ organization.percentage }}%</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot class="fw-bold">
+          <tr>
+            <th scope="row">{{ _('Total') }}</th>
+            <td>{{ overview.checked }}</td>
+            <td>{{ overview.conforming }}</td>
+            <td>{{ overview.percentage }}%</td>
+          </tr>
+        </tfoot>
+      </table>
+    {% else %}
+      <p>{{ _('There are no datasets to check.') }}</p>
+    {% endif %}
+
+    <h2 class="h4">{{ _('Datasets that do not conform') }} ({{ overview.datasets | length }})</h2>
+    {% if not overview.datasets %}<p>{{ _('None.') }}</p>{% endif %}
+    {% for dataset in overview.datasets %}
+      <details class="mb-2">
+        <summary>
+          <a href="{{ h.url_for('dataset.read', id=dataset.name) }}">{{ dataset.title }}</a>
+          <span class="small text-muted">{{ dataset.organization or _('No organization') }}</span>
+        </summary>
+        <div class="ms-4">
+          {% if dataset.missing %}
+            <p class="mb-1">{{ _('Dataset is missing:') }}</p>
+            <ul>{% for item in dataset.missing %}<li>{{ item }}</li>{% endfor %}</ul>
+          {% endif %}
+          {% for resource in dataset.resources %}
+            <p class="mb-1">
+              {% if resource.kind == 'sample' %}{{ _('Sample distribution') }}
+              {% elif resource.kind == 'analytics' %}{{ _('Analytics distribution') }}
+              {% else %}{{ _('Distribution') }}{% endif %}
+              <a href="{{ h.url_for('dataset_resource.read', id=dataset.name, resource_id=resource.id) }}">{{ resource.name }}</a>
+            </p>
+            <ul>{% for item in resource.missing %}<li>{{ item }}</li>{% endfor %}</ul>
+          {% endfor %}
+        </div>
+      </details>
+    {% endfor %}
+
+    <h2 class="h4 mt-4">{{ _('Dataset series that do not conform') }} ({{ overview.series | length }} / {{ overview.checked_series }})</h2>
+    {% if not overview.series %}<p>{{ _('None.') }}</p>{% endif %}
+    {% for series in overview.series %}
+      <details class="mb-2">
+        <summary>
+          <a href="{{ h.url_for('dataset_series.read', id=series.name) }}">{{ series.title }}</a>
+          <span class="small text-muted">{{ series.organization or _('No organization') }}</span>
+        </summary>
+        <ul class="ms-4">{% for item in series.missing %}<li>{{ item }}</li>{% endfor %}</ul>
+      </details>
+    {% endfor %}
+  {% endif %}
+{% endblock %}

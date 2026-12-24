@@ -270,6 +270,16 @@ def conformance_report_for(context, profile, max_items=None) -> dict:
     )
 
 
+def conformance_overview_for(context) -> dict:
+    """``conformance_service.overview`` over the search as ``context`` sees it. The caller checks authorization."""
+    search = toolkit.get_action("package_search")
+
+    def package_search(query):
+        return search(dict(context), query)
+
+    return conformance_service.overview(package_search, toolkit.config, _source_profiles)
+
+
 @toolkit.side_effect_free
 def gdi_terms_to_translate(context, data_dict) -> dict:
     """

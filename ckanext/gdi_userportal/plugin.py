@@ -198,9 +198,10 @@ class GdiUserPortalPlugin(plugins.SingletonPlugin):
         treat redirects as errors.
         """
         from ckanext.dcat.helpers import endpoints_enabled
+        from ckanext.gdi_userportal.conformance_view import blueprint as conformance_blueprint
 
         if not endpoints_enabled():
-            return []
+            return [conformance_blueprint()]
 
         from flask import Blueprint
         import ckanext.dcat.utils as dcat_utils
@@ -228,7 +229,7 @@ class GdiUserPortalPlugin(plugins.SingletonPlugin):
                 endpoint=f"export_dataset_series_{fmt}",
             )
 
-        return [bp]
+        return [bp, conformance_blueprint()]
 
     def read(self, entity):
         pass
