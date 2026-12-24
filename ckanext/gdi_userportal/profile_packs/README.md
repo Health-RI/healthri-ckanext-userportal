@@ -332,6 +332,12 @@ conformance/health_ri_v2_1.json          generated, with the SHA-256 of the shap
 python3 -m ckanext.gdi_userportal.profile_packs.conformance_build_health_ri --shapes path/to/HRI-Datamodel-shapes.ttl [--check]
 ```
 
+The Health-RI rules also cover the nodes inside a record (`nested` in the fields file): agents, contact points, other
+identifiers, provenance, qualified relations and attributions, checksums, access services and variables. Each entry
+that is there is checked, and a missing property is named with its place (`creator 2: email`). The generator fails when
+the shapes link a node with required properties that the fields file does not name. The model has no access layers, so
+the properties are checked without access rights too, which are then listed as missing. The R8 rules have no `nested`.
+
 The build needs rdflib and fails when a required property has no fields in the mapping or a mapped property is not
 required. `--check` exits 1 when the committed file is out of date. The host test
 `test_the_committed_file_is_what_the_shapes_produce` does the same when `HEALTH_RI_SHAPES_TTL` points at the shapes.

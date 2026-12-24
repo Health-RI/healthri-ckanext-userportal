@@ -10,9 +10,10 @@ every property the profile makes mandatory at the dataset's access layer (PUBLIC
 NON_PUBLIC, from ``access_rights``) has a value. Nothing blocks on the outcome.
 
 Only the presence of a value is checked: not the maximum cardinality, the vocabulary a value
-comes from, the shape of a nested node, or R8's conditional rule that structured data needs
+comes from, or R8's conditional rule that structured data needs
 variables. A dataset without a value for a property is "not conformant", never an error, so every value shape
-is accepted here.
+is accepted here. A rule set can also name nodes inside a record (``nested``: an agent, a column of a variable
+table): each entry that is there is checked, and a missing property is named with its place, "creator 2: email".
 
 The rules come from the pack manifests (``Registry.conformance`` in ``generator.py``). A pack
 without rules has no mandatory properties and is satisfied by every dataset.
@@ -88,6 +89,35 @@ def _first_text(value):
     return None
 
 
+def _missing(record, rules, prefix=""):
+    """The mandatory properties of ``rules`` that ``record`` and the nodes inside it lack."""
+    missing = [
+        {"property": prefix + rule["property"], "fields": list(rule["fields"])}
+        for rule in rules.get("mandatory", [])
+        if not any(is_filled(record.get(field)) for field in rule["fields"])
+    ]
+    for node in rules.get("nested", []):
+        if node.get("self"):
+            entries = [record] if any(is_filled(record.get(field)) for field in node["fields"]) else []
+        else:
+            entries = next((e for e in (_entries(record.get(f)) for f in node["fields"]) if e), [])
+        for number, entry in enumerate(entries, start=1):
+            place = node["property"] if len(entries) == 1 else f"{node['property']} {number}"
+            missing += _missing(entry, node, f"{prefix}{place}: ")
+    return missing
+
+
+def _entries(value):
+    """The filled nodes a value holds, as mappings; a bare text is a node without properties."""
+    if isinstance(value, str) and value.strip()[:1] in ("[", "{"):
+        try:
+            value = json.loads(value)
+        except (ValueError, RecursionError):
+            pass
+    values = value if isinstance(value, (list, tuple)) else [value]
+    return [item if isinstance(item, Mapping) else {} for item in values if is_filled(item)]
+
+
 def evaluate(dataset, profiles, rules):
     """The conformance of ``dataset`` to each of ``profiles``.
 
@@ -103,16 +133,20 @@ def evaluate(dataset, profiles, rules):
     layer, problem = access_layer(dataset)
     results = {}
     for name in profiles:
-        layer_rules = _mandatory_properties(rules.get(name), layer)
+        layer_rules = _layer_rules(rules.get(name), layer)
         if layer_rules is None:
             results[name] = {"conformant": False, "mandatory": 0, "missing": [], "reason": problem}
             continue
-        missing = [
-            {"property": rule["property"], "fields": list(rule["fields"])}
-            for rule in layer_rules
-            if not any(is_filled(dataset.get(field)) for field in rule["fields"])
-        ]
-        results[name] = {"conformant": not missing, "mandatory": len(layer_rules), "missing": missing}
+        missing = _missing(dataset, layer_rules)
+        result = {
+            "conformant": not missing,
+            "mandatory": len(layer_rules.get("mandatory", [])),
+            "missing": missing,
+        }
+        # access rights that are there but name no layer: the rules are the same in every layer, but the value is wrong
+        if problem and rules.get(name) and is_filled(dataset.get(ACCESS_RIGHTS_FIELD)):
+            result.update(conformant=False, reason=problem)
+        results[name] = result
     return {
         "access_layer": layer,
         "profiles": results,
@@ -136,28 +170,30 @@ def evaluate_class(record, profiles, rules, kind):
     record = record if isinstance(record, Mapping) else {}
     results = {}
     for name in profiles:
-        mandatory = _class_properties(rules.get(name), kind)
-        missing = [
-            {"property": rule["property"], "fields": list(rule["fields"])}
-            for rule in mandatory
-            if not any(is_filled(record.get(field)) for field in rule["fields"])
-        ]
-        results[name] = {"conformant": not missing, "mandatory": len(mandatory), "missing": missing}
+        class_rules = _class_rules(rules.get(name), kind)
+        missing = _missing(record, class_rules)
+        results[name] = {
+            "conformant": not missing,
+            "mandatory": len(class_rules.get("mandatory", [])),
+            "missing": missing,
+        }
     return {
         "profiles": results,
         "conformant_profiles": [name for name, result in results.items() if result["conformant"]],
     }
 
 
-def _class_properties(document, kind):
+def _class_rules(document, kind):
     classes = document.get("classes") if document else None
-    return ((classes or {}).get(kind) or {}).get("mandatory", [])
+    return (classes or {}).get(kind) or {}
 
 
-def _mandatory_properties(document, layer):
-    """The mandatory properties to check, ``[]`` for a profile without rules, None without a layer."""
+def _layer_rules(document, layer):
+    """The rules to check, ``{}`` for a profile without rules, None when they depend on a layer that is unknown."""
     if document is None:
-        return []
-    if layer is None:
-        return None
-    return document["layers"][layer]["mandatory"]
+        return {}
+    if layer is not None:
+        return document["layers"][layer]
+    first, *others = document["layers"].values()
+    # a model without access layers (Health-RI) asks the same of every dataset
+    return first if all(other == first for other in others) else None

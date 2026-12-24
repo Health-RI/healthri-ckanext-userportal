@@ -7,6 +7,11 @@
 # cardinality of 1. The keys are the paths of the shapes, as prefixed names. conformance_build_health_ri.py fails when
 # a required property has no entry here, or an entry is not required by the shapes, so the file cannot drift from them.
 #
+# "nested" names the properties whose value is a node with required properties of its own, by the shape under
+# "shapes" that each entry of the value has to meet. An entry is only checked when it is there: an optional
+# property that is absent is not reported. "self" says that the node is stored as fields of the record itself. The
+# generator fails when the shapes link a node that has requirements and it is not named here.
+#
 # A property counts as filled when any of its fields holds a value. Core CKAN fields (title, notes, tags) are listed
 # next to the scheming field that replaces them, because a dataset may carry only the core one.
 #
@@ -45,6 +50,16 @@ dataset:
     dct:title:
       label: title
       fields: [title_translated, title]
+  nested:
+    adms:identifier: {label: other identifier, fields: [alternate_identifier], shape: identifier}
+    dcat:contactPoint: {label: contact point, fields: [contact], shape: kind}
+    dcat:qualifiedRelation: {label: qualified relation, fields: [qualified_relation], shape: relationship}
+    dct:creator: {label: creator, fields: [creator], shape: agent}
+    dct:provenance: {label: provenance, fields: [provenance], shape: provenance}
+    dct:publisher: {label: publisher, fields: [publisher], shape: agent}
+    prov:qualifiedAttribution: {label: qualified attribution, fields: [qualified_attribution], shape: attribution}
+    # not linked by the dataset shape: the variables are a csvw:TableGroup, checked by its own shape
+    healthdcatap:hasVariables: {label: variables, fields: [variables], shape: table_group}
 
 # The distribution and the dataset series, as in the R8 pack. A sample (adms:sample) and an analytics distribution
 # (healthdcatap:analytics) are dcat:Distribution too, and the profile stores them as resources.
@@ -60,6 +75,10 @@ distribution:
     dct:title:
       label: title
       fields: [name_translated, name]
+  nested:
+    spdx:checksum: {label: checksum, fields: [hash, hash_algorithm], shape: checksum, self: true}
+    # not linked by the distribution shape: a data service is checked by its own shape
+    dcat:accessService: {label: access service, fields: [access_services], shape: data_service}
 series:
   source: "SHACL hrishapes:DatasetSeriesShape"
   properties:
@@ -69,3 +88,81 @@ series:
     dct:title:
       label: title
       fields: [title_translated, title]
+  nested:
+    dcat:contactPoint: {label: contact point, fields: [contact], shape: kind}
+    dct:publisher: {label: publisher, fields: [publisher], shape: agent}
+
+# The nodes inside a dataset, distribution or series.
+shapes:
+  agent:
+    target: foaf:Agent
+    properties:
+      dct:identifier: {label: identifier, fields: [identifier]}
+      foaf:homepage: {label: URL, fields: [url]}
+      foaf:mbox: {label: email, fields: [email]}
+      foaf:name: {label: name, fields: [name, name_translated]}
+  attribution:
+    target: prov:Attribution
+    nested:
+      prov:agent: {label: agent, fields: [agent], shape: agent}
+  checksum:
+    target: spdx:Checksum
+    properties:
+      spdx:algorithm: {label: algorithm, fields: [hash_algorithm]}
+      spdx:checksumValue: {label: value, fields: [hash]}
+  column:
+    target: csvw:Column
+    properties:
+      csvw:datatype: {label: datatype, fields: [datatype]}
+      csvw:name: {label: name, fields: [name]}
+      csvw:title: {label: title, fields: [title_translated]}
+      dct:description: {label: description, fields: [description_translated]}
+  data_service:
+    target: dcat:DataService
+    properties:
+      dcat:contactPoint: {label: contact point, fields: [contact]}
+      dcat:endpointDescription: {label: endpoint description, fields: [endpoint_description]}
+      dcat:endpointURL: {label: endpoint URL, fields: [endpoint_url]}
+      dcat:theme: {label: theme, fields: [theme]}
+      dct:accessRights: {label: access rights, fields: [access_rights]}
+      dct:description: {label: description, fields: [description]}
+      dct:identifier: {label: identifier, fields: [identifier]}
+      dct:license: {label: licence, fields: [license]}
+      dct:publisher: {label: publisher, fields: [publisher]}
+      dct:title: {label: title, fields: [title]}
+    nested:
+      adms:identifier: {label: other identifier, fields: [alternate_identifier], shape: identifier}
+      dcat:contactPoint: {label: contact point, fields: [contact], shape: kind}
+      dct:creator: {label: creator, fields: [creator], shape: agent}
+      dct:publisher: {label: publisher, fields: [publisher], shape: agent}
+  identifier:
+    target: adms:Identifier
+    properties:
+      skos:notation: {label: notation, fields: [notation]}
+  kind:
+    target: vcard:Kind
+    properties:
+      vcard:hasEmail: {label: email, fields: [email]}
+  provenance:
+    target: dct:ProvenanceStatement
+    properties:
+      rdfs:label: {label: label, fields: [label_translated, label]}
+  relationship:
+    target: dcat:Relationship
+    properties:
+      dcat:hadRole: {label: role, fields: [role]}
+      dct:relation: {label: relation, fields: [relation]}
+  table:
+    target: csvw:Table
+    properties:
+      csvw:column: {label: column, fields: [columns]}
+      dct:title: {label: title, fields: [title_translated]}
+    nested:
+      csvw:column: {label: column, fields: [columns], shape: column}
+  table_group:
+    target: csvw:TableGroup
+    properties:
+      csvw:table: {label: table, fields: [tables]}
+      dct:title: {label: title, fields: [title_translated]}
+    nested:
+      csvw:table: {label: table, fields: [tables], shape: table}
