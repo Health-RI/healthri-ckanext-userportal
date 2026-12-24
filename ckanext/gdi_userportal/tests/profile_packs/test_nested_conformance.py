@@ -67,38 +67,74 @@ def test_a_checksum_and_an_access_service_of_a_distribution(rules):
     resource = {"hash": "abc", "access_services": json.dumps([service])}
     result = conformance.evaluate_class(resource, [PROFILE], rules, "distribution")["profiles"][PROFILE]
     missing = [item["property"] for item in result["missing"]]
-    assert "checksum: algorithm" in missing and "checksum: value" not in missing
-    assert "access service: endpoint URL" in missing and "access service: title" not in missing
+    assert "checksum: algorithm" in missing
+    assert "checksum: value" not in missing
+    assert "access service: endpoint URL" in missing
+    assert "access service: title" not in missing
 
 
 def test_without_access_rights_the_health_ri_properties_are_still_checked(rules):
     result = conformance.evaluate({"creator": [{"name": "x"}]}, [PROFILE], rules)["profiles"][PROFILE]
     missing = [item["property"] for item in result["missing"]]
     assert {"access rights", "title", "creator: email"} <= set(missing)
-    assert not result["conformant"] and "reason" not in result
+    assert not result["conformant"]
+    assert "reason" not in result
 
 
 def test_access_rights_that_name_no_layer_are_still_reported(rules):
     result = conformance.evaluate({"access_rights": "secret"}, [PROFILE], rules)["profiles"][PROFILE]
-    assert not result["conformant"] and "secret" in result["reason"]
+    assert not result["conformant"]
+    assert "secret" in result["reason"]
 
 
-def test_the_generator_refuses_a_required_node_the_mapping_does_not_name():
-    shapes = """
-        @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix dcat: <http://www.w3.org/ns/dcat#> .
-        @prefix foaf: <http://xmlns.com/foaf/0.1/> . @prefix dct: <http://purl.org/dc/terms/> . @prefix : <urn:x:> .
-        :Agent a sh:NodeShape ; sh:targetClass foaf:Agent ; sh:property [ sh:path foaf:mbox ; sh:minCount 1 ] .
-        :Dataset a sh:NodeShape ; sh:targetClass dcat:Dataset ;
-            sh:property [ sh:path dct:creator ; sh:minCount 1 ; sh:node :Agent ] .
-        :Distribution a sh:NodeShape ; sh:targetClass dcat:Distribution ;
-            sh:property [ sh:path dct:title ; sh:minCount 1 ] .
-        :Series a sh:NodeShape ; sh:targetClass dcat:DatasetSeries ;
-            sh:property [ sh:path dct:title ; sh:minCount 1 ] .
+SHAPES = """
+    @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix dcat: <http://www.w3.org/ns/dcat#> .
+    @prefix foaf: <http://xmlns.com/foaf/0.1/> . @prefix dct: <http://purl.org/dc/terms/> . @prefix : <urn:x:> .
+    :Agent a sh:NodeShape ; sh:targetClass foaf:Agent ; sh:property [ sh:path foaf:mbox ; sh:minCount 1 ] .
+    :Dataset a sh:NodeShape ; sh:targetClass dcat:Dataset ;
+        sh:property [ sh:path dct:creator ; sh:minCount 1 ; sh:node :Agent ] .
+    :Distribution a sh:NodeShape ; sh:targetClass dcat:Distribution ;
+        sh:property [ sh:path dct:title ; sh:minCount 1 ] .
+    :Series a sh:NodeShape ; sh:targetClass dcat:DatasetSeries ;
+        sh:property [ sh:path dct:title ; sh:minCount 1 ] .
+"""
+NAMED = 'nested: {"dct:creator": {label: creator, fields: [creator], shape: agent, self: true}}'
+AGENT_SHAPE = 'agent: {target: "foaf:Agent", properties: {"foaf:mbox": {label: email, fields: [email]}}}'
+
+
+def _build(nested=NAMED, shape=AGENT_SHAPE):
+    mapping = f"""
+        dataset:
+          properties: {{"dct:creator": {{fields: [creator]}}}}
+          {nested}
+        distribution: {{properties: {{"dct:title": {{fields: [name]}}}}}}
+        series: {{properties: {{"dct:title": {{fields: [title]}}}}}}
+        shapes:
+          {shape}
     """
-    mapping = """
-        dataset: {properties: {"dct:creator": {fields: [creator]}}}
-        distribution: {properties: {"dct:title": {fields: [name]}}}
-        series: {properties: {"dct:title": {fields: [title]}}}
-    """
-    with pytest.raises(conformance_build_health_ri.ConformanceBuildError, match="inside dct:creator"):
-        conformance_build_health_ri.build(shapes, mapping)
+    return json.loads(conformance_build_health_ri.build(SHAPES, mapping))
+
+
+def test_the_generator_writes_the_rules_of_a_nested_node():
+    node = _build()["layers"]["PUBLIC"]["nested"][0]
+    assert node == {
+        "property": "creator",
+        "fields": ["creator"],
+        "self": True,
+        "mandatory": [{"property": "email", "cardinality": "1..*", "fields": ["email"]}],
+    }
+
+
+@pytest.mark.parametrize(
+    "changes, message",
+    [
+        ({"nested": ""}, "inside dct:creator"),
+        ({"shape": "other: {}"}, "unknown or recursive shape"),
+        ({"shape": 'agent: {target: "vcard:Kind", properties: {}}'}, "links foaf:Agent"),
+        ({"shape": 'agent: {target: "foaf:Agent", properties: {}}'}, "the shapes require foaf:mbox"),
+        ({"shape": 'agent: {target: "foaf:Agent", properties: {"foaf:mbox": {}}}'}, "non-empty list"),
+    ],
+)
+def test_the_generator_refuses_a_mapping_that_does_not_match_the_shapes(changes, message):
+    with pytest.raises(conformance_build_health_ri.ConformanceBuildError, match=message):
+        _build(**changes)
