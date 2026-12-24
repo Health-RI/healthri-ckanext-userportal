@@ -55,9 +55,11 @@ import json
 import logging
 from datetime import datetime
 from unittest.mock import MagicMock, patch
-from urllib.parse import quote
 
 import pytest
+
+import ckanext.gdi_userportal.plugin as plugin
+from ckanext.gdi_userportal import indexing
 
 
 @pytest.mark.parametrize(
@@ -91,8 +93,6 @@ def test_before_dataset_index_does_not_set_series_vocab_fields_for_empty_in_seri
     assert "vocab_in_series_name" not in result
     assert "vocab_in_series_title" not in result
 
-import ckanext.gdi_userportal.plugin as plugin
-from ckanext.gdi_userportal import indexing
 
 # before_dataset_index reads the dataset schema (the solr key of its fields): the one the packs generate
 pytestmark = pytest.mark.usefixtures("indexing_schema")

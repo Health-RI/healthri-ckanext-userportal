@@ -5,6 +5,7 @@ SPDX-License-Identifier: CC-BY-4.0
 -->
 
 ![release workflow](https://github.com/Health-RI/healthri-ckanext-userportal/actions/workflows/release.yml/badge.svg)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=Health-RI_healthri-ckanext-userportal&metric=coverage)](https://sonarcloud.io/summary/new_code?id=Health-RI_healthri-ckanext-userportal)
 ![test workflow](https://github.com/Health-RI/healthri-ckanext-userportal/actions/workflows/ci.yml/badge.svg)
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=Health-RI_healthri-ckanext-userportal&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=Health-RI_healthri-ckanext-userportal)
 [![GitHub contributors](https://img.shields.io/github/contributors/Health-RI/healthri-ckanext-userportal)](https://github.com/Health-RI/healthri-ckanext-userportal/graphs/contributors)

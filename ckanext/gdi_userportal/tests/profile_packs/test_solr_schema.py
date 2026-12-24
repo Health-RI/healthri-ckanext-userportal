@@ -17,7 +17,7 @@ from types import SimpleNamespace
 
 import pytest
 import yaml
-from conftest import PACKAGE_DIR, PACKS_DIR, load_module
+from conftest import PACKAGE_DIR
 
 # solr_schema imports schema_fields by package, as it does when the start scripts run it with -m
 sys.path.insert(0, str(PACKAGE_DIR.parents[1]))

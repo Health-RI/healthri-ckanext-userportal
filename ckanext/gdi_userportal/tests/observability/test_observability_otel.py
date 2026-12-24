@@ -15,7 +15,6 @@ pytest.importorskip("opentelemetry.instrumentation.flask")
 pytest.importorskip("opentelemetry.sdk.trace.export.in_memory_span_exporter")
 
 from flask import Flask  # noqa: E402
-from opentelemetry import trace  # noqa: E402
 from opentelemetry.instrumentation.flask import FlaskInstrumentor  # noqa: E402
 from opentelemetry.sdk.trace import TracerProvider  # noqa: E402
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor  # noqa: E402

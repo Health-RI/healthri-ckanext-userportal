@@ -14,17 +14,17 @@ for path in (ROOT_DIR, SRC_DIR):
     if path_str not in sys.path:
         sys.path.append(path_str)
 
-from unittest.mock import patch
+from unittest.mock import patch  # noqa: E402
 
-import pytest
+import pytest  # noqa: E402
 
-from ckanext.gdi_userportal.logic.action.translation_utils import (
+from ckanext.gdi_userportal.logic.action.translation_utils import (  # noqa: E402
     collect_values_to_translate,
     get_preferred_language,
     replace_package,
     replace_search_facets,
 )
-from ckanext.gdi_userportal.logic.action import translation_utils
+from ckanext.gdi_userportal.logic.action import translation_utils  # noqa: E402
 
 
 def _base_package():
