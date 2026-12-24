@@ -56,7 +56,7 @@ jobs:
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0 # the tags decide the next version
           persist-credentials: false
@@ -102,7 +102,7 @@ jobs:
       # The tag does not exist yet while the image is built, so the tags are spelled out from the release commit.
       - name: Extract metadata (tags, labels)
         id: meta
-        uses: docker/metadata-action@v6
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
         with:
           images: ${{ env.IMAGE_NAME }}
           tags: |
@@ -114,16 +114,16 @@ jobs:
             org.opencontainers.image.revision=${{ steps.stamp.outputs.sha }}
             org.opencontainers.image.version=${{ steps.version.outputs.version }}
 
-      - uses: docker/setup-buildx-action@v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
-      - uses: docker/login-action@v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build the image for scanning
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: ./solr
           push: false
@@ -135,7 +135,7 @@ jobs:
 
       # The Security tab is fed by trivy.yml on every push to main; this release scan only has to log and gate.
       - name: Trivy scan (report)
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image
           image-ref: ${{ env.LOCAL_IMAGE }}
@@ -147,7 +147,7 @@ jobs:
           exit-code: "0"
 
       - name: Trivy scan (fail on CRITICAL)
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image
           image-ref: ${{ env.LOCAL_IMAGE }}
@@ -160,7 +160,7 @@ jobs:
 
       # SBOM and provenance attestations ride on the pushed image; there is no separate SBOM job.
       - name: Push the image
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: ./solr
           push: ${{ !inputs.dry_run }}
