@@ -1,7 +1,7 @@
 {
   "profile": "health_ri_v2_1",
   "source": {
-    "file": "HRI-Datamodel-shapes.ttl",
+    "file": "shapes.ttl",
     "sha256": "e2c2858c1aac004256193957720712562d491cc63dd96f8f15b654d9ae3b033a"
   },
   "layers": {
@@ -78,6 +78,280 @@
           "fields": [
             "title_translated",
             "title"
+          ]
+        }
+      ],
+      "nested": [
+        {
+          "property": "other identifier",
+          "fields": [
+            "alternate_identifier"
+          ],
+          "mandatory": [
+            {
+              "property": "notation",
+              "cardinality": "1..1",
+              "fields": [
+                "notation"
+              ]
+            }
+          ]
+        },
+        {
+          "property": "contact point",
+          "fields": [
+            "contact"
+          ],
+          "mandatory": [
+            {
+              "property": "email",
+              "cardinality": "1..1",
+              "fields": [
+                "email"
+              ]
+            }
+          ]
+        },
+        {
+          "property": "qualified relation",
+          "fields": [
+            "qualified_relation"
+          ],
+          "mandatory": [
+            {
+              "property": "relation",
+              "cardinality": "1..*",
+              "fields": [
+                "relation"
+              ]
+            },
+            {
+              "property": "role",
+              "cardinality": "1..*",
+              "fields": [
+                "role"
+              ]
+            }
+          ]
+        },
+        {
+          "property": "creator",
+          "fields": [
+            "creator"
+          ],
+          "mandatory": [
+            {
+              "property": "URL",
+              "cardinality": "1..1",
+              "fields": [
+                "url"
+              ]
+            },
+            {
+              "property": "email",
+              "cardinality": "1..1",
+              "fields": [
+                "email"
+              ]
+            },
+            {
+              "property": "identifier",
+              "cardinality": "1..*",
+              "fields": [
+                "identifier"
+              ]
+            },
+            {
+              "property": "name",
+              "cardinality": "1..*",
+              "fields": [
+                "name",
+                "name_translated"
+              ]
+            }
+          ]
+        },
+        {
+          "property": "provenance",
+          "fields": [
+            "provenance"
+          ],
+          "mandatory": [
+            {
+              "property": "label",
+              "cardinality": "1..*",
+              "fields": [
+                "label_translated",
+                "label"
+              ]
+            }
+          ]
+        },
+        {
+          "property": "publisher",
+          "fields": [
+            "publisher"
+          ],
+          "mandatory": [
+            {
+              "property": "URL",
+              "cardinality": "1..1",
+              "fields": [
+                "url"
+              ]
+            },
+            {
+              "property": "email",
+              "cardinality": "1..1",
+              "fields": [
+                "email"
+              ]
+            },
+            {
+              "property": "identifier",
+              "cardinality": "1..*",
+              "fields": [
+                "identifier"
+              ]
+            },
+            {
+              "property": "name",
+              "cardinality": "1..*",
+              "fields": [
+                "name",
+                "name_translated"
+              ]
+            }
+          ]
+        },
+        {
+          "property": "qualified attribution",
+          "fields": [
+            "qualified_attribution"
+          ],
+          "mandatory": [],
+          "nested": [
+            {
+              "property": "agent",
+              "fields": [
+                "agent"
+              ],
+              "mandatory": [
+                {
+                  "property": "URL",
+                  "cardinality": "1..1",
+                  "fields": [
+                    "url"
+                  ]
+                },
+                {
+                  "property": "email",
+                  "cardinality": "1..1",
+                  "fields": [
+                    "email"
+                  ]
+                },
+                {
+                  "property": "identifier",
+                  "cardinality": "1..*",
+                  "fields": [
+                    "identifier"
+                  ]
+                },
+                {
+                  "property": "name",
+                  "cardinality": "1..*",
+                  "fields": [
+                    "name",
+                    "name_translated"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "property": "variables",
+          "fields": [
+            "variables"
+          ],
+          "mandatory": [
+            {
+              "property": "table",
+              "cardinality": "1..*",
+              "fields": [
+                "tables"
+              ]
+            },
+            {
+              "property": "title",
+              "cardinality": "1..*",
+              "fields": [
+                "title_translated"
+              ]
+            }
+          ],
+          "nested": [
+            {
+              "property": "table",
+              "fields": [
+                "tables"
+              ],
+              "mandatory": [
+                {
+                  "property": "column",
+                  "cardinality": "1..*",
+                  "fields": [
+                    "columns"
+                  ]
+                },
+                {
+                  "property": "title",
+                  "cardinality": "1..*",
+                  "fields": [
+                    "title_translated"
+                  ]
+                }
+              ],
+              "nested": [
+                {
+                  "property": "column",
+                  "fields": [
+                    "columns"
+                  ],
+                  "mandatory": [
+                    {
+                      "property": "datatype",
+                      "cardinality": "1..1",
+                      "fields": [
+                        "datatype"
+                      ]
+                    },
+                    {
+                      "property": "description",
+                      "cardinality": "1..*",
+                      "fields": [
+                        "description_translated"
+                      ]
+                    },
+                    {
+                      "property": "name",
+                      "cardinality": "1..1",
+                      "fields": [
+                        "name"
+                      ]
+                    },
+                    {
+                      "property": "title",
+                      "cardinality": "1..*",
+                      "fields": [
+                        "title_translated"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
           ]
         }
       ]
@@ -157,6 +431,280 @@
             "title"
           ]
         }
+      ],
+      "nested": [
+        {
+          "property": "other identifier",
+          "fields": [
+            "alternate_identifier"
+          ],
+          "mandatory": [
+            {
+              "property": "notation",
+              "cardinality": "1..1",
+              "fields": [
+                "notation"
+              ]
+            }
+          ]
+        },
+        {
+          "property": "contact point",
+          "fields": [
+            "contact"
+          ],
+          "mandatory": [
+            {
+              "property": "email",
+              "cardinality": "1..1",
+              "fields": [
+                "email"
+              ]
+            }
+          ]
+        },
+        {
+          "property": "qualified relation",
+          "fields": [
+            "qualified_relation"
+          ],
+          "mandatory": [
+            {
+              "property": "relation",
+              "cardinality": "1..*",
+              "fields": [
+                "relation"
+              ]
+            },
+            {
+              "property": "role",
+              "cardinality": "1..*",
+              "fields": [
+                "role"
+              ]
+            }
+          ]
+        },
+        {
+          "property": "creator",
+          "fields": [
+            "creator"
+          ],
+          "mandatory": [
+            {
+              "property": "URL",
+              "cardinality": "1..1",
+              "fields": [
+                "url"
+              ]
+            },
+            {
+              "property": "email",
+              "cardinality": "1..1",
+              "fields": [
+                "email"
+              ]
+            },
+            {
+              "property": "identifier",
+              "cardinality": "1..*",
+              "fields": [
+                "identifier"
+              ]
+            },
+            {
+              "property": "name",
+              "cardinality": "1..*",
+              "fields": [
+                "name",
+                "name_translated"
+              ]
+            }
+          ]
+        },
+        {
+          "property": "provenance",
+          "fields": [
+            "provenance"
+          ],
+          "mandatory": [
+            {
+              "property": "label",
+              "cardinality": "1..*",
+              "fields": [
+                "label_translated",
+                "label"
+              ]
+            }
+          ]
+        },
+        {
+          "property": "publisher",
+          "fields": [
+            "publisher"
+          ],
+          "mandatory": [
+            {
+              "property": "URL",
+              "cardinality": "1..1",
+              "fields": [
+                "url"
+              ]
+            },
+            {
+              "property": "email",
+              "cardinality": "1..1",
+              "fields": [
+                "email"
+              ]
+            },
+            {
+              "property": "identifier",
+              "cardinality": "1..*",
+              "fields": [
+                "identifier"
+              ]
+            },
+            {
+              "property": "name",
+              "cardinality": "1..*",
+              "fields": [
+                "name",
+                "name_translated"
+              ]
+            }
+          ]
+        },
+        {
+          "property": "qualified attribution",
+          "fields": [
+            "qualified_attribution"
+          ],
+          "mandatory": [],
+          "nested": [
+            {
+              "property": "agent",
+              "fields": [
+                "agent"
+              ],
+              "mandatory": [
+                {
+                  "property": "URL",
+                  "cardinality": "1..1",
+                  "fields": [
+                    "url"
+                  ]
+                },
+                {
+                  "property": "email",
+                  "cardinality": "1..1",
+                  "fields": [
+                    "email"
+                  ]
+                },
+                {
+                  "property": "identifier",
+                  "cardinality": "1..*",
+                  "fields": [
+                    "identifier"
+                  ]
+                },
+                {
+                  "property": "name",
+                  "cardinality": "1..*",
+                  "fields": [
+                    "name",
+                    "name_translated"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "property": "variables",
+          "fields": [
+            "variables"
+          ],
+          "mandatory": [
+            {
+              "property": "table",
+              "cardinality": "1..*",
+              "fields": [
+                "tables"
+              ]
+            },
+            {
+              "property": "title",
+              "cardinality": "1..*",
+              "fields": [
+                "title_translated"
+              ]
+            }
+          ],
+          "nested": [
+            {
+              "property": "table",
+              "fields": [
+                "tables"
+              ],
+              "mandatory": [
+                {
+                  "property": "column",
+                  "cardinality": "1..*",
+                  "fields": [
+                    "columns"
+                  ]
+                },
+                {
+                  "property": "title",
+                  "cardinality": "1..*",
+                  "fields": [
+                    "title_translated"
+                  ]
+                }
+              ],
+              "nested": [
+                {
+                  "property": "column",
+                  "fields": [
+                    "columns"
+                  ],
+                  "mandatory": [
+                    {
+                      "property": "datatype",
+                      "cardinality": "1..1",
+                      "fields": [
+                        "datatype"
+                      ]
+                    },
+                    {
+                      "property": "description",
+                      "cardinality": "1..*",
+                      "fields": [
+                        "description_translated"
+                      ]
+                    },
+                    {
+                      "property": "name",
+                      "cardinality": "1..1",
+                      "fields": [
+                        "name"
+                      ]
+                    },
+                    {
+                      "property": "title",
+                      "cardinality": "1..*",
+                      "fields": [
+                        "title_translated"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
       ]
     },
     "NON_PUBLIC": {
@@ -234,6 +782,280 @@
             "title"
           ]
         }
+      ],
+      "nested": [
+        {
+          "property": "other identifier",
+          "fields": [
+            "alternate_identifier"
+          ],
+          "mandatory": [
+            {
+              "property": "notation",
+              "cardinality": "1..1",
+              "fields": [
+                "notation"
+              ]
+            }
+          ]
+        },
+        {
+          "property": "contact point",
+          "fields": [
+            "contact"
+          ],
+          "mandatory": [
+            {
+              "property": "email",
+              "cardinality": "1..1",
+              "fields": [
+                "email"
+              ]
+            }
+          ]
+        },
+        {
+          "property": "qualified relation",
+          "fields": [
+            "qualified_relation"
+          ],
+          "mandatory": [
+            {
+              "property": "relation",
+              "cardinality": "1..*",
+              "fields": [
+                "relation"
+              ]
+            },
+            {
+              "property": "role",
+              "cardinality": "1..*",
+              "fields": [
+                "role"
+              ]
+            }
+          ]
+        },
+        {
+          "property": "creator",
+          "fields": [
+            "creator"
+          ],
+          "mandatory": [
+            {
+              "property": "URL",
+              "cardinality": "1..1",
+              "fields": [
+                "url"
+              ]
+            },
+            {
+              "property": "email",
+              "cardinality": "1..1",
+              "fields": [
+                "email"
+              ]
+            },
+            {
+              "property": "identifier",
+              "cardinality": "1..*",
+              "fields": [
+                "identifier"
+              ]
+            },
+            {
+              "property": "name",
+              "cardinality": "1..*",
+              "fields": [
+                "name",
+                "name_translated"
+              ]
+            }
+          ]
+        },
+        {
+          "property": "provenance",
+          "fields": [
+            "provenance"
+          ],
+          "mandatory": [
+            {
+              "property": "label",
+              "cardinality": "1..*",
+              "fields": [
+                "label_translated",
+                "label"
+              ]
+            }
+          ]
+        },
+        {
+          "property": "publisher",
+          "fields": [
+            "publisher"
+          ],
+          "mandatory": [
+            {
+              "property": "URL",
+              "cardinality": "1..1",
+              "fields": [
+                "url"
+              ]
+            },
+            {
+              "property": "email",
+              "cardinality": "1..1",
+              "fields": [
+                "email"
+              ]
+            },
+            {
+              "property": "identifier",
+              "cardinality": "1..*",
+              "fields": [
+                "identifier"
+              ]
+            },
+            {
+              "property": "name",
+              "cardinality": "1..*",
+              "fields": [
+                "name",
+                "name_translated"
+              ]
+            }
+          ]
+        },
+        {
+          "property": "qualified attribution",
+          "fields": [
+            "qualified_attribution"
+          ],
+          "mandatory": [],
+          "nested": [
+            {
+              "property": "agent",
+              "fields": [
+                "agent"
+              ],
+              "mandatory": [
+                {
+                  "property": "URL",
+                  "cardinality": "1..1",
+                  "fields": [
+                    "url"
+                  ]
+                },
+                {
+                  "property": "email",
+                  "cardinality": "1..1",
+                  "fields": [
+                    "email"
+                  ]
+                },
+                {
+                  "property": "identifier",
+                  "cardinality": "1..*",
+                  "fields": [
+                    "identifier"
+                  ]
+                },
+                {
+                  "property": "name",
+                  "cardinality": "1..*",
+                  "fields": [
+                    "name",
+                    "name_translated"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "property": "variables",
+          "fields": [
+            "variables"
+          ],
+          "mandatory": [
+            {
+              "property": "table",
+              "cardinality": "1..*",
+              "fields": [
+                "tables"
+              ]
+            },
+            {
+              "property": "title",
+              "cardinality": "1..*",
+              "fields": [
+                "title_translated"
+              ]
+            }
+          ],
+          "nested": [
+            {
+              "property": "table",
+              "fields": [
+                "tables"
+              ],
+              "mandatory": [
+                {
+                  "property": "column",
+                  "cardinality": "1..*",
+                  "fields": [
+                    "columns"
+                  ]
+                },
+                {
+                  "property": "title",
+                  "cardinality": "1..*",
+                  "fields": [
+                    "title_translated"
+                  ]
+                }
+              ],
+              "nested": [
+                {
+                  "property": "column",
+                  "fields": [
+                    "columns"
+                  ],
+                  "mandatory": [
+                    {
+                      "property": "datatype",
+                      "cardinality": "1..1",
+                      "fields": [
+                        "datatype"
+                      ]
+                    },
+                    {
+                      "property": "description",
+                      "cardinality": "1..*",
+                      "fields": [
+                        "description_translated"
+                      ]
+                    },
+                    {
+                      "property": "name",
+                      "cardinality": "1..1",
+                      "fields": [
+                        "name"
+                      ]
+                    },
+                    {
+                      "property": "title",
+                      "cardinality": "1..*",
+                      "fields": [
+                        "title_translated"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
       ]
     }
   },
@@ -263,6 +1085,216 @@
             "name"
           ]
         }
+      ],
+      "nested": [
+        {
+          "property": "checksum",
+          "fields": [
+            "hash",
+            "hash_algorithm"
+          ],
+          "self": true,
+          "mandatory": [
+            {
+              "property": "algorithm",
+              "cardinality": "1..1",
+              "fields": [
+                "hash_algorithm"
+              ]
+            },
+            {
+              "property": "value",
+              "cardinality": "1..1",
+              "fields": [
+                "hash"
+              ]
+            }
+          ]
+        },
+        {
+          "property": "access service",
+          "fields": [
+            "access_services"
+          ],
+          "mandatory": [
+            {
+              "property": "access rights",
+              "cardinality": "1..1",
+              "fields": [
+                "access_rights"
+              ]
+            },
+            {
+              "property": "contact point",
+              "cardinality": "1..1",
+              "fields": [
+                "contact"
+              ]
+            },
+            {
+              "property": "description",
+              "cardinality": "1..*",
+              "fields": [
+                "description"
+              ]
+            },
+            {
+              "property": "endpoint URL",
+              "cardinality": "1..1",
+              "fields": [
+                "endpoint_url"
+              ]
+            },
+            {
+              "property": "endpoint description",
+              "cardinality": "1..1",
+              "fields": [
+                "endpoint_description"
+              ]
+            },
+            {
+              "property": "identifier",
+              "cardinality": "1..1",
+              "fields": [
+                "identifier"
+              ]
+            },
+            {
+              "property": "licence",
+              "cardinality": "1..1",
+              "fields": [
+                "license"
+              ]
+            },
+            {
+              "property": "publisher",
+              "cardinality": "1..1",
+              "fields": [
+                "publisher"
+              ]
+            },
+            {
+              "property": "theme",
+              "cardinality": "1..*",
+              "fields": [
+                "theme"
+              ]
+            },
+            {
+              "property": "title",
+              "cardinality": "1..*",
+              "fields": [
+                "title"
+              ]
+            }
+          ],
+          "nested": [
+            {
+              "property": "other identifier",
+              "fields": [
+                "alternate_identifier"
+              ],
+              "mandatory": [
+                {
+                  "property": "notation",
+                  "cardinality": "1..1",
+                  "fields": [
+                    "notation"
+                  ]
+                }
+              ]
+            },
+            {
+              "property": "contact point",
+              "fields": [
+                "contact"
+              ],
+              "mandatory": [
+                {
+                  "property": "email",
+                  "cardinality": "1..1",
+                  "fields": [
+                    "email"
+                  ]
+                }
+              ]
+            },
+            {
+              "property": "creator",
+              "fields": [
+                "creator"
+              ],
+              "mandatory": [
+                {
+                  "property": "URL",
+                  "cardinality": "1..1",
+                  "fields": [
+                    "url"
+                  ]
+                },
+                {
+                  "property": "email",
+                  "cardinality": "1..1",
+                  "fields": [
+                    "email"
+                  ]
+                },
+                {
+                  "property": "identifier",
+                  "cardinality": "1..*",
+                  "fields": [
+                    "identifier"
+                  ]
+                },
+                {
+                  "property": "name",
+                  "cardinality": "1..*",
+                  "fields": [
+                    "name",
+                    "name_translated"
+                  ]
+                }
+              ]
+            },
+            {
+              "property": "publisher",
+              "fields": [
+                "publisher"
+              ],
+              "mandatory": [
+                {
+                  "property": "URL",
+                  "cardinality": "1..1",
+                  "fields": [
+                    "url"
+                  ]
+                },
+                {
+                  "property": "email",
+                  "cardinality": "1..1",
+                  "fields": [
+                    "email"
+                  ]
+                },
+                {
+                  "property": "identifier",
+                  "cardinality": "1..*",
+                  "fields": [
+                    "identifier"
+                  ]
+                },
+                {
+                  "property": "name",
+                  "cardinality": "1..*",
+                  "fields": [
+                    "name",
+                    "name_translated"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
       ]
     },
     "series": {
@@ -282,6 +1314,60 @@
           "fields": [
             "title_translated",
             "title"
+          ]
+        }
+      ],
+      "nested": [
+        {
+          "property": "contact point",
+          "fields": [
+            "contact"
+          ],
+          "mandatory": [
+            {
+              "property": "email",
+              "cardinality": "1..1",
+              "fields": [
+                "email"
+              ]
+            }
+          ]
+        },
+        {
+          "property": "publisher",
+          "fields": [
+            "publisher"
+          ],
+          "mandatory": [
+            {
+              "property": "URL",
+              "cardinality": "1..1",
+              "fields": [
+                "url"
+              ]
+            },
+            {
+              "property": "email",
+              "cardinality": "1..1",
+              "fields": [
+                "email"
+              ]
+            },
+            {
+              "property": "identifier",
+              "cardinality": "1..*",
+              "fields": [
+                "identifier"
+              ]
+            },
+            {
+              "property": "name",
+              "cardinality": "1..*",
+              "fields": [
+                "name",
+                "name_translated"
+              ]
+            }
           ]
         }
       ]

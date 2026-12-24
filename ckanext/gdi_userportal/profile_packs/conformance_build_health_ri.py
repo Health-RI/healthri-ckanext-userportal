@@ -53,10 +53,11 @@ def build(shapes_text, fields_text, profile=PROFILE, source_name="HRI-Datamodel-
         mapping = yaml.safe_load(fields_text) or {}
     except yaml.YAMLError as error:
         raise ConformanceBuildError(f"cannot parse the field mapping: {error}") from error
-    if not isinstance(mapping, dict) or set(mapping) != set(TARGET_CLASSES):
-        raise ConformanceBuildError(f"the field mapping must name exactly: {', '.join(TARGET_CLASSES)}")
+    if not isinstance(mapping, dict) or set(mapping) - {"shapes"} != set(TARGET_CLASSES):
+        raise ConformanceBuildError(f"the field mapping must name exactly: {', '.join(TARGET_CLASSES)} (and shapes)")
 
-    required = _required_properties(shapes_text)
+    required, links = _required_properties(shapes_text)
+    shapes = mapping.get("shapes") or {}
 
     kinds = {}
     for kind, target in TARGET_CLASSES.items():
@@ -78,26 +79,97 @@ def build(shapes_text, fields_text, profile=PROFILE, source_name="HRI-Datamodel-
             raise ConformanceBuildError(
                 f"{kind}: the field mapping names {', '.join(stale)}, which the shapes do not require"
             )
-        rules = []
-        for path in sorted(properties, key=lambda p: (properties[p].get("label", p), p)):
-            entry = properties[path]
-            fields = entry.get("fields") if isinstance(entry, dict) else None
-            if not fields or not isinstance(fields, list) or not all(isinstance(f, str) and f for f in fields):
-                raise ConformanceBuildError(f"{kind}: {path} needs a non-empty list of 'fields'")
-            rules.append({"property": entry.get("label", path), "cardinality": shape[path], "fields": fields})
-        kinds[kind] = {"source": str(body.get("source", "")), "mandatory": rules}
+        kinds[kind] = {
+            "source": str(body.get("source", "")),
+            "mandatory": _rules(kind, properties, shape),
+            **_nested(kind, target, body, shapes, required, links, ()),
+        }
 
     document = {
         "profile": profile,
         "source": {"file": source_name, "sha256": hashlib.sha256(shapes_text.encode("utf-8")).hexdigest()},
-        "layers": {layer: {"mandatory": kinds["dataset"]["mandatory"]} for layer in LAYERS},
+        "layers": {layer: {k: v for k, v in kinds["dataset"].items() if k != "source"} for layer in LAYERS},
         "classes": {kind: kinds[kind] for kind in ("distribution", "series")},
     }
     return json.dumps(document, indent=2, ensure_ascii=False) + "\n"
 
 
+def _rules(where, properties, shape):
+    rules = []
+    for path in sorted(properties, key=lambda p: (properties[p].get("label", p), p)):
+        entry = properties[path]
+        rules.append(
+            {"property": entry.get("label", path), "cardinality": shape[path], "fields": _fields_of(where, path, entry)}
+        )
+    return rules
+
+
+def _fields_of(where, path, entry):
+    fields = entry.get("fields") if isinstance(entry, dict) else None
+    if not fields or not isinstance(fields, list) or not all(isinstance(f, str) and f for f in fields):
+        raise ConformanceBuildError(f"{where}: {path} needs a non-empty list of 'fields'")
+    return fields
+
+
+def _has_requirements(target, required, links, seen=()):
+    if required.get(target):
+        return True
+    return any(
+        _has_requirements(linked, required, links, seen + (target,))
+        for linked in links.get(target, {}).values()
+        if linked not in seen
+    )
+
+
+def _nested(where, target, body, shapes, required, links, seen):
+    """``{"nested": [...]}`` for the nodes inside ``body``, or nothing when it names none."""
+    named = body.get("nested") or {}
+    linked = links.get(target, {})
+    _refuse_unnamed(where, linked, named, required, links)
+    nodes = [
+        _node(where, path, entry, linked.get(path), shapes, required, links, seen) for path, entry in named.items()
+    ]
+    return {"nested": nodes} if nodes else {}
+
+
+def _refuse_unnamed(where, linked, named, required, links):
+    unnamed = sorted(
+        path for path, target in linked.items() if path not in named and _has_requirements(target, required, links)
+    )
+    if unnamed:
+        raise ConformanceBuildError(
+            f"{where}: the shapes require properties inside {', '.join(unnamed)}, which the field mapping does not "
+            "name under 'nested'"
+        )
+
+
+def _node(where, path, entry, linked, shapes, required, links, seen):
+    """The rules of one nested property; ``linked`` is the class the shapes link there, or None."""
+    name = entry.get("shape") if isinstance(entry, dict) else None
+    shape = shapes.get(name)
+    if not isinstance(shape, dict) or name in seen:
+        raise ConformanceBuildError(f"{where}: {path} names an unknown or recursive shape {name!r}")
+    target = shape.get("target")
+    if linked is not None and linked != target:
+        raise ConformanceBuildError(f"{where}: {path} links {linked} in the shapes, not {target}")
+    wanted = required.get(target, {})
+    properties = shape.get("properties") or {}
+    if set(wanted) != set(properties):
+        raise ConformanceBuildError(
+            f"shape {name!r}: the shapes require {', '.join(sorted(wanted)) or 'nothing'}, the field mapping names "
+            f"{', '.join(sorted(properties)) or 'nothing'}"
+        )
+    node = {"property": entry.get("label", path), "fields": _fields_of(where, path, entry)}
+    if entry.get("self"):
+        node["self"] = True
+    node["mandatory"] = _rules(name, properties, wanted)
+    node.update(_nested(name, target, shape, shapes, required, links, seen + (name,)))
+    return node
+
+
 def _required_properties(shapes_text):
-    """``{target class: {path (prefixed name): "min..max"}}`` for the properties with a minCount of 1 or more."""
+    """``(required, links)``: per target class the paths with a minCount of 1 or more, as ``{path: "min..max"}``,
+    and the paths whose value is a node with a shape of its own, as ``{path: that shape's target class}``."""
     from rdflib import Graph, Literal, URIRef
     from rdflib.namespace import RDF, SH
 
@@ -110,18 +182,24 @@ def _required_properties(shapes_text):
     def short(term):
         return graph.namespace_manager.normalizeUri(term) if isinstance(term, URIRef) else str(term)
 
-    found = {}
+    found, links = {}, {}
     for shape in graph.subjects(RDF.type, SH.NodeShape):
         for target in graph.objects(shape, SH.targetClass):
             properties = found.setdefault(str(target), {})
             for node in graph.objects(shape, SH.property):
                 path = graph.value(node, SH.path)
                 minimum = graph.value(node, SH.minCount)
+                linked = graph.value(graph.value(node, SH.node), SH.targetClass) if graph.value(node, SH.node) else None
+                if isinstance(path, URIRef) and linked is not None:
+                    links.setdefault(str(target), {})[short(path)] = short(linked)
                 if not isinstance(path, URIRef) or not isinstance(minimum, Literal) or int(minimum) < 1:
                     continue
                 maximum = graph.value(node, SH.maxCount)
                 properties[short(path)] = f"{int(minimum)}..{int(maximum) if maximum is not None else '*'}"
-    return found
+    # targets are looked up by their full IRI for the top-level classes and by prefixed name for the linked ones
+    for table in (found, links):
+        table.update({short(URIRef(key)): value for key, value in table.items()})
+    return found, links
 
 
 def main(argv=None):
