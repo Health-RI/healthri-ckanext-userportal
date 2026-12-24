@@ -124,38 +124,47 @@ def _has_requirements(target, required, links, seen=()):
 def _nested(where, target, body, shapes, required, links, seen):
     """``{"nested": [...]}`` for the nodes inside ``body``, or nothing when it names none."""
     named = body.get("nested") or {}
+    linked = links.get(target, {})
+    _refuse_unnamed(where, linked, named, required, links)
+    nodes = [
+        _node(where, path, entry, linked.get(path), shapes, required, links, seen) for path, entry in named.items()
+    ]
+    return {"nested": nodes} if nodes else {}
+
+
+def _refuse_unnamed(where, linked, named, required, links):
     unnamed = sorted(
-        path for path, linked in links.get(target, {}).items()
-        if path not in named and _has_requirements(linked, required, links)
+        path for path, target in linked.items() if path not in named and _has_requirements(target, required, links)
     )
     if unnamed:
         raise ConformanceBuildError(
             f"{where}: the shapes require properties inside {', '.join(unnamed)}, which the field mapping does not "
             "name under 'nested'"
         )
-    nodes = []
-    for path, entry in named.items():
-        name = entry.get("shape") if isinstance(entry, dict) else None
-        shape = shapes.get(name)
-        if not isinstance(shape, dict) or name in seen:
-            raise ConformanceBuildError(f"{where}: {path} names an unknown or recursive shape {name!r}")
-        linked = links.get(target, {}).get(path)
-        if linked is not None and linked != shape.get("target"):
-            raise ConformanceBuildError(f"{where}: {path} links {linked} in the shapes, not {shape.get('target')}")
-        wanted = required.get(shape.get("target"), {})
-        properties = shape.get("properties") or {}
-        if set(wanted) != set(properties):
-            raise ConformanceBuildError(
-                f"shape {name!r}: the shapes require {', '.join(sorted(wanted)) or 'nothing'}, the field mapping names "
-                f"{', '.join(sorted(properties)) or 'nothing'}"
-            )
-        node = {"property": entry.get("label", path), "fields": _fields_of(where, path, entry)}
-        if entry.get("self"):
-            node["self"] = True
-        node["mandatory"] = _rules(name, properties, wanted)
-        node.update(_nested(name, shape.get("target"), shape, shapes, required, links, seen + (name,)))
-        nodes.append(node)
-    return {"nested": nodes} if nodes else {}
+
+
+def _node(where, path, entry, linked, shapes, required, links, seen):
+    """The rules of one nested property; ``linked`` is the class the shapes link there, or None."""
+    name = entry.get("shape") if isinstance(entry, dict) else None
+    shape = shapes.get(name)
+    if not isinstance(shape, dict) or name in seen:
+        raise ConformanceBuildError(f"{where}: {path} names an unknown or recursive shape {name!r}")
+    target = shape.get("target")
+    if linked is not None and linked != target:
+        raise ConformanceBuildError(f"{where}: {path} links {linked} in the shapes, not {target}")
+    wanted = required.get(target, {})
+    properties = shape.get("properties") or {}
+    if set(wanted) != set(properties):
+        raise ConformanceBuildError(
+            f"shape {name!r}: the shapes require {', '.join(sorted(wanted)) or 'nothing'}, the field mapping names "
+            f"{', '.join(sorted(properties)) or 'nothing'}"
+        )
+    node = {"property": entry.get("label", path), "fields": _fields_of(where, path, entry)}
+    if entry.get("self"):
+        node["self"] = True
+    node["mandatory"] = _rules(name, properties, wanted)
+    node.update(_nested(name, target, shape, shapes, required, links, seen + (name,)))
+    return node
 
 
 def _required_properties(shapes_text):
@@ -189,7 +198,7 @@ def _required_properties(shapes_text):
                 properties[short(path)] = f"{int(minimum)}..{int(maximum) if maximum is not None else '*'}"
     # targets are looked up by their full IRI for the top-level classes and by prefixed name for the linked ones
     for table in (found, links):
-        table.update({short(URIRef(key)): value for key, value in list(table.items())})
+        table.update({short(URIRef(key)): value for key, value in table.items()})
     return found, links
 
 
