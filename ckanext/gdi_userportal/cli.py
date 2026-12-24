@@ -246,11 +246,11 @@ def downgrade() -> int:
         with open(filepath, "w") as f:
             f.write(content)
         
-        click.echo(click.style(f"\n✓ Created new migration:", fg="green"))
+        click.echo(click.style("\n✓ Created new migration:", fg="green"))
         click.echo(f"  Version: {version}")
         click.echo(f"  File: {filename}")
         click.echo(f"  Path: {filepath}")
-        click.echo(f"\nEdit the TRANSLATIONS list in the file to add your translations.")
+        click.echo("\nEdit the TRANSLATIONS list in the file to add your translations.")
         
     except Exception as e:
         click.echo(click.style(f"\n✗ Failed to create migration: {e}", fg="red"))

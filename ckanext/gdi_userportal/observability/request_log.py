@@ -29,7 +29,7 @@ import re
 import time
 import uuid
 
-from ckanext.gdi_userportal.observability.clientip import client_ip_mode, loggable_client_address
+from ckanext.gdi_userportal.observability.clientip import loggable_client_address
 from ckanext.gdi_userportal.observability.events import error_text, log_event
 from ckanext.gdi_userportal.observability.logformat import REQUEST_LOGGER, configure_json_logger
 from ckanext.gdi_userportal.observability.redaction import redact_text

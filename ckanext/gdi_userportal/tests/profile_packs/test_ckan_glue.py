@@ -22,7 +22,7 @@ import pytest
 pytest.importorskip("ckan")
 
 from flask import Flask  # noqa: E402
-from ckan.lib.navl.dictization_functions import missing, validate  # noqa: E402
+from ckan.lib.navl.dictization_functions import validate  # noqa: E402
 from ckan.lib.navl.validators import ignore_empty  # noqa: E402
 
 from ckanext.gdi_userportal import helpers, profile_visibility  # noqa: E402
